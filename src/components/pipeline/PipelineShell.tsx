@@ -166,7 +166,7 @@ export function PipelineShell({
         {activeView === "data-quality" ? (
           <DataQualityCenter initialTab="overview" />
         ) : activeView === "reports" ? (
-          <DataQualityCenter initialTab="reports" />
+          <DataQualityCenter initialTab="reports" hideHeader={true} />
         ) : (
           <>
             {/* Top bar */}
@@ -210,26 +210,6 @@ export function PipelineShell({
                   }`}
                 >
                   Pipeline
-                </button>
-                <button
-                  onClick={() => setDealsTab("forecast")}
-                  className={`relative h-full font-semibold transition-all ${
-                    dealsTab === "forecast"
-                      ? "border-b-2 border-primary text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Forecast
-                </button>
-                <button
-                  onClick={() => setDealsTab("analytics")}
-                  className={`relative h-full font-semibold transition-all ${
-                    dealsTab === "analytics"
-                      ? "border-b-2 border-primary text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Analytics
                 </button>
               </nav>
               <div className="hidden items-center gap-3 text-xs sm:flex">

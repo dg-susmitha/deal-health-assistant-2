@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+
 import {
   Shield,
   Bot,
@@ -502,9 +504,12 @@ const breakingViewData: Record<"ae" | "stage" | "type", BreakingItem[]> = {
 
 export function DataQualityCenter({
   initialTab = "overview",
+  hideHeader = false,
 }: {
   initialTab?: "overview" | "policies" | "reports" | "event-logs";
+  hideHeader?: boolean;
 }) {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<"overview" | "policies" | "reports" | "event-logs">(
     initialTab,
   );
@@ -512,6 +517,12 @@ export function DataQualityCenter({
   React.useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
+
+  React.useEffect(() => {
+    if (hideHeader && initialTab === "reports") {
+      setForecastReportState("ready");
+    }
+  }, [hideHeader, initialTab]);
 
   const [isFixNowSidebarOpen, setIsFixNowSidebarOpen] = useState(false);
   const [nudgedAes, setNudgedAes] = useState<string[]>([]);
@@ -609,6 +620,7 @@ export function DataQualityCenter({
     "idle",
   );
   const [isCopilotDrawerOpen, setIsCopilotDrawerOpen] = useState(false);
+  const [copilotViewMode, setCopilotViewMode] = useState<"modal" | "panel">("modal");
   const [copilotStep, setCopilotStep] = useState<number>(0);
   const [copilotActionStatus, setCopilotActionStatus] = useState<"idle" | "processing" | "success">(
     "idle",
@@ -653,6 +665,8 @@ export function DataQualityCenter({
     "Extract the exact next step agreed upon at the end of the meeting transcript. Reject placeholder text.",
   );
   const [copilotEnforcementLevel, setCopilotEnforcementLevel] = useState("soft-rule");
+  const [policyTriggerType, setPolicyTriggerType] = useState<"time" | "event">("time");
+
 
   const toggleRowExpand = (rowId: string) => {
     setExpandedTableRows((prev) =>
@@ -695,9 +709,9 @@ export function DataQualityCenter({
       salesloft: false,
     },
     confidenceThreshold: 95,
-    autonomyLevel: "Approval Required" as
-      "Recommend Only" | "Approval Required" | "Fully Autonomous" | "Hybrid Mode",
-    enforcementMode: "Soft Rule" as "Hard Rule" | "Soft Rule",
+    autonomyLevel: "Hybrid" as
+      "Hybrid" | "Human-in-the-Loop" | "Copilot-Only",
+    enforcementMode: "Soft Rule" as "Hard Rule" | "Soft Rule" | "Silent",
     intelligentFields: [
       {
         name: "Primary Decision Maker",
@@ -1925,85 +1939,79 @@ export function DataQualityCenter({
   return (
     <div className="flex-1 flex flex-col min-w-0 bg-slate-50 text-slate-900 font-sans pb-12">
       {/* Page Header */}
-      <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <Shield className="h-5 w-5 text-emerald-600" />
-          <h1 className="text-base font-bold text-slate-800 tracking-tight">
-            Data Quality Control Center
-          </h1>
-        </div>
+      {!hideHeader && (
+        <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6 shadow-sm">
+          <div className="flex items-center gap-3">
+            <Shield className="h-5 w-5 text-emerald-600" />
+            <h1 className="text-base font-bold text-slate-800 tracking-tight">
+              Data Quality Control Center
+            </h1>
+          </div>
 
-        {/* Global Action Status */}
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-500 border border-slate-200">
-            ● Global Admin Mode
-          </span>
+          {/* Global Action Status */}
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-500 border border-slate-200">
+              ● Global Admin Mode
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Sub Header / Tabs & Filters Row */}
-      <div className="border-b border-slate-200 bg-white px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-xs">
-        {/* Navigation tabs with modern segmented control design */}
-        <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200/80 gap-1.5 shadow-xs">
-          <button
-            onClick={() => setActiveTab("overview")}
-            className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer ${
-              activeTab === "overview"
-                ? "bg-white text-indigo-700 shadow-sm border border-slate-200/50"
-                : "text-slate-500 hover:text-slate-800 hover:bg-slate-50/50"
-            }`}
-          >
-            Overview
-          </button>
-          <button
-            onClick={() => setActiveTab("policies")}
-            className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer ${
-              activeTab === "policies"
-                ? "bg-white text-indigo-700 shadow-sm border border-slate-200/50"
-                : "text-slate-500 hover:text-slate-800 hover:bg-slate-50/50"
-            }`}
-          >
-            Policies
-          </button>
-          <button
-            onClick={() => setActiveTab("reports")}
-            className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer ${
-              activeTab === "reports"
-                ? "bg-white text-indigo-700 shadow-sm border border-slate-200/50"
-                : "text-slate-500 hover:text-slate-800 hover:bg-slate-50/50"
-            }`}
-          >
-            Reports
-          </button>
-          <button
-            onClick={() => setActiveTab("event-logs")}
-            className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer ${
-              activeTab === "event-logs"
-                ? "bg-white text-indigo-700 shadow-sm border border-slate-200/50"
-                : "text-slate-500 hover:text-slate-800 hover:bg-slate-50/50"
-            }`}
-          >
-            Event Logs
-          </button>
-        </div>
+      {!hideHeader && (
+        <div className="border-b border-slate-200 bg-white px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-xs">
+          {/* Navigation tabs with modern segmented control design */}
+          <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200/80 gap-1.5 shadow-xs">
+            <button
+              onClick={() => setActiveTab("overview")}
+              className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer ${
+                activeTab === "overview"
+                  ? "bg-white text-indigo-700 shadow-sm border border-slate-200/50"
+                  : "text-slate-500 hover:text-slate-800 hover:bg-slate-50/50"
+              }`}
+            >
+              Overview
+            </button>
+            <button
+              onClick={() => setActiveTab("policies")}
+              className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer ${
+                activeTab === "policies"
+                  ? "bg-white text-indigo-700 shadow-sm border border-slate-200/50"
+                  : "text-slate-500 hover:text-slate-800 hover:bg-slate-50/50"
+              }`}
+            >
+              Policies
+            </button>
+            <button
+              onClick={() => setActiveTab("event-logs")}
+              className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer ${
+                activeTab === "event-logs"
+                  ? "bg-white text-indigo-700 shadow-sm border border-slate-200/50"
+                  : "text-slate-500 hover:text-slate-800 hover:bg-slate-50/50"
+              }`}
+            >
+              Event Logs
+            </button>
+          </div>
 
-        {/* Global actions / Filters aligned side-by-side below tabs */}
-        <div className="flex items-center gap-2 self-end sm:self-auto">
-          {/* Timeframe dropdown */}
-          <select
-            className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition outline-none focus:ring-1 focus:ring-indigo-400 cursor-pointer shadow-xs"
-            defaultValue="this-week"
-          >
-            <option value="this-week">⏱ Timeframe: This Week</option>
-            <option value="this-month">⏱ Timeframe: This Month</option>
-            <option value="last-quarter">⏱ Timeframe: Last Quarter</option>
-            <option value="all-time">⏱ Timeframe: All Time</option>
-          </select>
-          <button className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition shadow-xs">
-            <Filter className="h-3.5 w-3.5" /> Filters
-          </button>
+          {/* Global actions / Filters aligned side-by-side below tabs */}
+          <div className="flex items-center gap-2 self-end sm:self-auto">
+            {/* Timeframe dropdown */}
+            <select
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition outline-none focus:ring-1 focus:ring-indigo-400 cursor-pointer shadow-xs"
+              defaultValue="this-week"
+            >
+              <option value="this-week">⏱ Timeframe: This Week</option>
+              <option value="this-month">⏱ Timeframe: This Month</option>
+              <option value="last-quarter">⏱ Timeframe: Last Quarter</option>
+              <option value="all-time">⏱ Timeframe: All Time</option>
+            </select>
+            <button className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition shadow-xs">
+              <Filter className="h-3.5 w-3.5" /> Filters
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {activeTab === "overview" && (
         <div className="p-6 max-w-7xl mx-auto w-full space-y-6 animate-fade-in">
@@ -3898,37 +3906,38 @@ export function DataQualityCenter({
                         </span>
                       </div>
                       <h3 className="text-sm font-extrabold text-slate-900 mt-1">
-                        3 critical data mismatches found inflating your Q3 Forecast by $32M.
+                        2 data mismatches found inflating your Q3 Forecast by $0.8M.
                       </h3>
-                      <p className="text-[11px] text-slate-500 font-medium leading-relaxed font-sans">
-                        The AI audit identified{" "}
-                        <strong className="text-rose-650 font-extrabold">
-                          2 deals in 'Commit'
-                        </strong>{" "}
-                        where transcripts indicate the close date pushed to next quarter, and{" "}
-                        <strong className="text-amber-650 font-extrabold font-semibold">
-                          1 deal in 'Negotiation'
-                        </strong>{" "}
-                        with invalid/gibberish text in the 'Next Step' field.
-                      </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2.5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      onClick={() => {
+                        navigate({ to: "/data-quality-center" });
+                        setActiveTab("overview");
+                        toast.success("Navigated to Data Quality Center Overview!");
+                      }}
+                      className="rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs px-4 py-2.5 shadow-sm hover:shadow-indigo-500/10 flex items-center gap-1.5 transition cursor-pointer"
+                    >
+                      <span>Fix issues from <span className="underline decoration-indigo-300 hover:text-indigo-100">Data Quality control center</span></span>
+                    </button>
+
                     <button
                       onClick={() => {
                         setIsCopilotDrawerOpen(true);
+                        setCopilotViewMode("panel");
                         setCopilotStep(0);
                         setSelectedCopilotIssues([0, 1]);
                         setIssue1Action(null);
                         setIssue2Action(null);
                         setInChatPoliciesSaved(false);
                         setIsInChatSaving(false);
-                        toast.success("Opening AI Forecast Copilot to fix issues!");
+                        toast.success("Opening AI Forecast Copilot panel to fix issues!");
                       }}
-                      className="rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs px-4.5 py-2.5 shadow-sm hover:shadow-indigo-500/10 flex items-center gap-1.5 transition cursor-pointer"
+                      className="rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-extrabold text-xs px-4 py-2.5 shadow-xs flex items-center gap-1.5 transition cursor-pointer"
                     >
-                      <Sparkles className="h-3.5 w-3.5 animate-pulse" />
-                      <span>Fix Issues</span>
+                      <Sparkles className="h-3.5 w-3.5 text-indigo-600 animate-pulse" />
+                      <span>Fix Issues with Copilot</span>
                     </button>
                   </div>
                 </div>
@@ -4624,7 +4633,7 @@ export function DataQualityCenter({
 
       {/* AI POLICY CREATION SLIDE-OVER WIZARD */}
       {isPolicyDrawerOpen && (
-        <div className="fixed inset-0 z-50 overflow-hidden">
+        <div className="fixed inset-0 z-[60] overflow-hidden">
           {/* Backdrop */}
           <div
             className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity animate-fade-in"
@@ -4636,1592 +4645,336 @@ export function DataQualityCenter({
               {/* Header */}
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div className="space-y-1">
-                  <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 bg-slate-200 px-2 py-0.5 rounded">
-                    Step {getVisualStepIndex()} of {getTotalSteps()}
-                  </span>
                   <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5 mt-1">
                     <Sparkles className="h-4 w-4 text-indigo-600 animate-pulse" />
-                    <span>AI-Powered Policy Builder</span>
+                    <span>Create Custom AI Policy</span>
                   </h2>
+                  <p className="text-[11px] text-slate-500 font-medium">
+                  Configure visual validation rules, intelligent fields, exception lists, and governance parameters.
+                  </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  {creationMethod === "manual" ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreationMethod("ai");
-                        setPolicyDrawerStep(1);
-                      }}
-                      className="rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3 py-1.5 shadow-sm flex items-center gap-1 transition-all duration-200"
-                    >
-                      <Sparkles className="h-3 w-3" />
-                      <span>Create with AI</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreationMethod("manual");
-                        setPolicyDrawerStep(1);
-                        setPolicyForm((prev) => ({ ...prev, prompt: "" }));
-                      }}
-                      className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs px-3 py-1.5 shadow-sm flex items-center gap-1 transition-all duration-200"
-                    >
-                      <span>Create Manually</span>
-                    </button>
-                  )}
-                  <button
-                    onClick={() => setIsPolicyDrawerOpen(false)}
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
-                  >
-                    <X className="h-4.5 w-4.5" />
-                  </button>
-                </div>
+                <button
+                  onClick={() => setIsPolicyDrawerOpen(false)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer"
+                >
+                  <X className="h-4.5 w-4.5" />
+                </button>
               </div>
 
               {/* Content Area */}
-              <div className="flex-1 overflow-y-auto p-6 space-y-6">
-                {/* STEP 1 (AI Mode): Describe Prompt */}
-                {policyDrawerStep === 1 && creationMethod === "ai" && (
-                  <div className="space-y-5">
-                    <div className="space-y-2">
-                      <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                        Describe the rule you want AI to enforce
-                      </h3>
-                      <p className="text-[11px] text-slate-500 leading-relaxed">
-                        Use natural language to outline business rules or data logic. Our AI will
-                        automatically translate this intent into a structural CRM policy.
-                      </p>
-                    </div>
-
-                    <div className="relative">
-                      <textarea
-                        value={policyForm.prompt}
-                        onChange={(e) => setPolicyForm({ ...policyForm, prompt: e.target.value })}
-                        placeholder="Example: 'I don't want opportunities to move from Proposal to Negotiation unless the Primary Decision Maker has been identified.'"
-                        className="w-full h-32 rounded-xl border border-slate-200 p-4 text-xs focus:ring-2 focus:ring-slate-900 focus:border-transparent outline-none resize-none leading-relaxed text-slate-700 placeholder-slate-400 shadow-sm"
-                      />
-                    </div>
-
-                    {/* Suggested Prompts */}
-                    <div className="space-y-2">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                        Suggested Templates
-                      </span>
-                      <div className="grid grid-cols-1 gap-2">
-                        {[
-                          "Require Close Date before Proposal",
-                          "Ensure Champion is identified before Negotiation",
-                          "Detect incorrect competitors from meeting transcripts",
-                          "Detect stale opportunities after 30 days",
-                        ].map((suggestion, idx) => (
-                          <button
-                            key={idx}
-                            onClick={() => setPolicyForm({ ...policyForm, prompt: suggestion })}
-                            className="text-left text-xs p-3 rounded-lg border border-slate-150 bg-slate-50/50 hover:bg-slate-50 hover:border-slate-300 font-semibold text-slate-700 transition"
-                          >
-                            💡 {suggestion}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="pt-4 flex justify-end">
-                      <button
-                        onClick={handleGeneratePolicy}
-                        disabled={!policyForm.prompt || isGeneratingPolicy}
-                        className="rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold text-xs px-5 py-2.5 shadow flex items-center gap-1.5 transition"
-                      >
-                        {isGeneratingPolicy ? (
-                          <>
-                            <span className="animate-spin text-white">⚙️</span>
-                            <span>Thinking...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="h-3.5 w-3.5" />
-                            <span>Generate Policy</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* STEP 1 (Manual Mode) or STEP 2 (AI Mode): Upgraded Details Configuration */}
-                {((creationMethod === "manual" && policyDrawerStep === 1) ||
-                  (creationMethod === "ai" && policyDrawerStep === 2)) && (
-                  <div className="space-y-6">
-                    {creationMethod === "ai" && (
-                      <div className="bg-emerald-50 border border-emerald-250 p-4 rounded-xl flex items-start gap-3">
-                        <span className="text-xl">✨</span>
-                        <div>
-                          <h4 className="text-xs font-bold text-emerald-800">
-                            AI Generated Structure Successfully
-                          </h4>
-                          <p className="text-[10px] text-emerald-600 mt-0.5">
-                            Please review the parsed properties below and make edits where
-                            necessary.
-                          </p>
-                        </div>
-                      </div>
-                    )}
-
-                    {creationMethod === "manual" && (
-                      <div className="space-y-1">
-                        <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                          Define Policy Details
-                        </h3>
-                        <p className="text-[11px] text-slate-500">
-                          Configure visual validation rules, intelligent fields, exception lists,
-                          and governance parameters.
-                        </p>
-                      </div>
-                    )}
-
-                    {/* Policy Name & Basic Details */}
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                          Policy Name
-                        </label>
-                        <input
-                          type="text"
-                          value={policyForm.policyName}
-                          onChange={(e) =>
-                            setPolicyForm({ ...policyForm, policyName: e.target.value })
-                          }
-                          placeholder="e.g. Economic Buyer Verification"
-                          className="w-full rounded-lg border border-slate-200 p-2.5 text-xs focus:ring-2 focus:ring-slate-900 outline-none text-slate-700 font-semibold bg-white"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                          CRM Object
-                        </label>
-                        <input
-                          type="text"
-                          value={policyForm.scopeObject}
-                          onChange={(e) =>
-                            setPolicyForm({ ...policyForm, scopeObject: e.target.value })
-                          }
-                          className="w-full rounded-lg border border-slate-200 p-2.5 text-xs text-slate-700 bg-slate-50 font-bold outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    {/* POLICY TYPE Selector (The Fork in the Road) */}
-                    <div className="space-y-3 pt-1 text-left">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                        Policy Type
+              <div className="flex-1 overflow-y-auto p-6 space-y-6 text-slate-800 text-left">
+                {/* Section 1: Basics & Scope */}
+                <div className="space-y-4">
+                  <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                    Section 1: Basics & Scope
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-slate-650">
+                        Policy Name
                       </label>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {/* Card 1: Intelligent Field */}
-                        <div
-                          onClick={() => setPolicyType("intelligent")}
-                          className={`p-4 rounded-xl border flex flex-col justify-between hover:border-indigo-350 hover:shadow-2xs transition duration-200 cursor-pointer text-left group ${
-                            policyType === "intelligent"
-                              ? "border-indigo-600 bg-indigo-50/10 ring-2 ring-indigo-600/15 shadow-3xs"
-                              : "border-slate-200 bg-white shadow-3xs"
-                          }`}
-                        >
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                                <span className="text-sm">🧠</span> Intelligent Field (Always-On)
-                              </span>
-                              <div
-                                className={`h-4 w-4 rounded-full border flex items-center justify-center ${
-                                  policyType === "intelligent"
-                                    ? "border-indigo-600"
-                                    : "border-slate-300"
-                                }`}
-                              >
-                                {policyType === "intelligent" && (
-                                  <div className="h-2 w-2 rounded-full bg-indigo-600" />
-                                )}
-                              </div>
-                            </div>
-                            <p className="text-[11px] text-slate-500 leading-normal font-medium">
-                              AI continuously monitors connected sources (calls, emails) to
-                              automatically update and enrich a specific field.
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Card 2: Stage Gate Rule */}
-                        <div
-                          onClick={() => setPolicyType("stage_gate")}
-                          className={`p-4 rounded-xl border flex flex-col justify-between hover:border-indigo-350 hover:shadow-2xs transition duration-200 cursor-pointer text-left group ${
-                            policyType === "stage_gate"
-                              ? "border-indigo-600 bg-indigo-50/10 ring-2 ring-indigo-600/15 shadow-3xs"
-                              : "border-slate-200 bg-white shadow-3xs"
-                          }`}
-                        >
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                                <span className="text-sm">🛑</span> Stage Gate Rule
-                                (Condition-Based)
-                              </span>
-                              <div
-                                className={`h-4 w-4 rounded-full border flex items-center justify-center ${
-                                  policyType === "stage_gate"
-                                    ? "border-indigo-600"
-                                    : "border-slate-300"
-                                }`}
-                              >
-                                {policyType === "stage_gate" && (
-                                  <div className="h-2 w-2 rounded-full bg-indigo-600" />
-                                )}
-                              </div>
-                            </div>
-                            <p className="text-[11px] text-slate-500 leading-normal font-medium">
-                              Event-triggered logic that enforces data requirements when records
-                              meet specific criteria.
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Stage Gate Rule view details */}
-                    {policyType === "stage_gate" && (
-                      <div className="space-y-5 animate-fade-in text-left">
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="space-y-2">
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                              Pipeline Segment
-                            </label>
-                            <input
-                              type="text"
-                              value={policyForm.scopePipeline}
-                              onChange={(e) =>
-                                setPolicyForm({ ...policyForm, scopePipeline: e.target.value })
-                              }
-                              className="w-full rounded-lg border border-slate-200 p-2.5 text-xs text-slate-700 bg-slate-50 font-bold outline-none"
-                            />
-                          </div>
-                          <div className="space-y-2">
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                              Stage Transition
-                            </label>
-                            <input
-                              type="text"
-                              value={policyForm.scopeTransition}
-                              onChange={(e) =>
-                                setPolicyForm({ ...policyForm, scopeTransition: e.target.value })
-                              }
-                              className="w-full rounded-lg border border-slate-200 p-2.5 text-xs text-slate-700 bg-slate-50 font-bold outline-none"
-                            />
-                          </div>
-                        </div>
-
-                        {/* Visual Rule Builder */}
-                        <div className="space-y-3 pt-3 border-t border-slate-100">
-                          <div className="flex justify-between items-center">
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                              Detection Logic (Visual Rule Builder)
-                            </label>
-                            <div className="flex bg-slate-100 p-0.5 rounded border border-slate-200">
-                              <button
-                                type="button"
-                                onClick={() => setPolicyForm({ ...policyForm, conjunction: "AND" })}
-                                className={`px-2 py-0.5 text-[9px] font-bold rounded ${
-                                  policyForm.conjunction === "AND"
-                                    ? "bg-white text-slate-800 shadow-sm"
-                                    : "text-slate-400"
-                                }`}
-                              >
-                                AND
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setPolicyForm({ ...policyForm, conjunction: "OR" })}
-                                className={`px-2 py-0.5 text-[9px] font-bold rounded ${
-                                  policyForm.conjunction === "OR"
-                                    ? "bg-white text-slate-800 shadow-sm"
-                                    : "text-slate-400"
-                                }`}
-                              >
-                                OR
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="space-y-2 bg-slate-50/50 p-4 rounded-xl border border-slate-150">
-                            {policyForm.visualRules.map((rule, idx) => (
-                              <div key={idx} className="flex gap-2 items-center">
-                                <select
-                                  value={rule.field}
-                                  onChange={(e) => {
-                                    const copy = [...policyForm.visualRules];
-                                    copy[idx].field = e.target.value;
-                                    setPolicyForm({ ...policyForm, visualRules: copy });
-                                  }}
-                                  className="rounded border border-slate-200 bg-white p-2 text-xs font-semibold text-slate-700 focus:ring-1 focus:ring-slate-900 outline-none flex-1"
-                                >
-                                  <option value="Stage">Stage</option>
-                                  <option value="Primary Decision Maker">
-                                    Primary Decision Maker
-                                  </option>
-                                  <option value="Champion">Champion</option>
-                                  <option value="Competitor">Competitor</option>
-                                  <option value="Close Date">Close Date</option>
-                                  <option value="Next Step">Next Step</option>
-                                  <option value="Economic Buyer">Economic Buyer</option>
-                                  <option value="Inactivity">Inactivity (Days)</option>
-                                </select>
-
-                                <select
-                                  value={rule.operator}
-                                  onChange={(e) => {
-                                    const copy = [...policyForm.visualRules];
-                                    copy[idx].operator = e.target.value;
-                                    setPolicyForm({ ...policyForm, visualRules: copy });
-                                  }}
-                                  className="rounded border border-slate-200 bg-white p-2 text-xs font-semibold text-slate-700 focus:ring-1 focus:ring-slate-900 outline-none w-32"
-                                >
-                                  <option value="equals">equals</option>
-                                  <option value="is empty">is empty</option>
-                                  <option value="changes to">changes to</option>
-                                  <option value="exceeds">exceeds</option>
-                                  <option value="differs from AI inference">differs from AI</option>
-                                </select>
-
-                                <input
-                                  type="text"
-                                  value={rule.value}
-                                  onChange={(e) => {
-                                    const copy = [...policyForm.visualRules];
-                                    copy[idx].value = e.target.value;
-                                    setPolicyForm({ ...policyForm, visualRules: copy });
-                                  }}
-                                  placeholder={rule.operator === "is empty" ? "N/A" : "Value..."}
-                                  disabled={rule.operator === "is empty"}
-                                  className="rounded border border-slate-200 bg-white p-2 text-xs font-semibold text-slate-700 focus:ring-1 focus:ring-slate-900 outline-none w-32"
-                                />
-
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const copy = policyForm.visualRules.filter(
-                                      (_, rIdx) => rIdx !== idx,
-                                    );
-                                    setPolicyForm({ ...policyForm, visualRules: copy });
-                                  }}
-                                  className="p-2 text-slate-400 hover:text-red-600 rounded bg-white border border-slate-200 hover:border-red-100 transition shadow-sm"
-                                >
-                                  <X className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
-                            ))}
-
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPolicyForm({
-                                  ...policyForm,
-                                  visualRules: [
-                                    ...policyForm.visualRules,
-                                    { field: "Stage", operator: "equals", value: "" },
-                                  ],
-                                });
-                              }}
-                              className="text-[10px] font-bold text-slate-800 bg-white hover:bg-slate-50 border border-slate-200 px-3 py-1.5 rounded flex items-center gap-1 shadow-sm mt-1 transition"
-                            >
-                              ➕ Add Condition Row
-                            </button>
-                          </div>
-
-                          {/* Plain English Generation */}
-                          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-[10px] font-semibold text-slate-600">
-                            <span className="text-slate-400 font-bold uppercase tracking-wider block mb-1 text-[8px]">
-                              Rule English Logic
-                            </span>
-                            Trigger policy if:{" "}
-                            <span className="text-indigo-900 font-extrabold italic">
-                              {policyForm.visualRules.length === 0
-                                ? "No rules configured."
-                                : policyForm.visualRules
-                                    .map(
-                                      (r) =>
-                                        `[${r.field} ${r.operator} ${r.operator === "is empty" ? "" : `'${r.value}'`}]`,
-                                    )
-                                    .join(` ${policyForm.conjunction} `)}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Enforcement Level section */}
-                        <div className="space-y-3 pt-4 border-t border-slate-100">
-                          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                            Enforcement Level
-                          </label>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <label
-                              onClick={() =>
-                                setPolicyForm({ ...policyForm, enforcementMode: "Soft Rule" })
-                              }
-                              className={`p-3.5 rounded-xl border flex gap-3 cursor-pointer transition text-left duration-200 ${
-                                policyForm.enforcementMode === "Soft Rule"
-                                  ? "border-indigo-600 bg-indigo-50/10 ring-2 ring-indigo-600/15"
-                                  : "border-slate-200 bg-slate-50/30 hover:bg-slate-50"
-                              }`}
-                            >
-                              <div className="pt-0.5">
-                                <input
-                                  type="radio"
-                                  name="enforcementLevel"
-                                  checked={policyForm.enforcementMode === "Soft Rule"}
-                                  onChange={() => {}}
-                                  className="h-4 w-4 text-indigo-600 border-slate-300 focus:ring-indigo-500"
-                                />
-                              </div>
-                              <div className="space-y-1">
-                                <span className="font-bold text-slate-800 text-xs block">
-                                  Soft Rule (Nudge & Flag)
-                                </span>
-                                <span className="text-[11px] text-slate-500 leading-normal block font-medium">
-                                  Allow the CRM update, but flag the anomaly in the Command Center
-                                  and have the AI nudge the AE to fix it.
-                                </span>
-                              </div>
-                            </label>
-
-                            <label
-                              onClick={() =>
-                                setPolicyForm({ ...policyForm, enforcementMode: "Hard Rule" })
-                              }
-                              className={`p-3.5 rounded-xl border flex gap-3 cursor-pointer transition text-left duration-200 ${
-                                policyForm.enforcementMode === "Hard Rule"
-                                  ? "border-indigo-600 bg-indigo-50/10 ring-2 ring-indigo-600/15"
-                                  : "border-slate-200 bg-slate-50/30 hover:bg-slate-50"
-                              }`}
-                            >
-                              <div className="pt-0.5">
-                                <input
-                                  type="radio"
-                                  name="enforcementLevel"
-                                  checked={policyForm.enforcementMode === "Hard Rule"}
-                                  onChange={() => {}}
-                                  className="h-4 w-4 text-indigo-600 border-slate-300 focus:ring-indigo-500"
-                                />
-                              </div>
-                              <div className="space-y-1">
-                                <span className="font-bold text-slate-800 text-xs block">
-                                  Hard Rule (Block)
-                                </span>
-                                <span className="text-[11px] text-slate-500 leading-normal block font-medium">
-                                  Prevent the Account Executive from saving the record until the
-                                  required data is provided.
-                                </span>
-                              </div>
-                            </label>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Intelligent Field view details */}
-                    {policyType === "intelligent" && (
-                      <div className="space-y-5 animate-fade-in text-left">
-                        <div className="space-y-4 pt-3 border-t border-slate-100">
-                          <div className="space-y-1 text-left">
-                            <h4 className="text-[11px] font-bold text-slate-800 uppercase tracking-wider">
-                              Intelligent Field Configuration
-                            </h4>
-                            <p className="text-[11px] text-slate-500">
-                              Configure target field, set scanning channels, and establish write
-                              autonomy level.
-                            </p>
-                          </div>
-
-                          {/* Target Field Dropdown */}
-                          <div className="space-y-2">
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                              Target Field
-                            </label>
-                            <select
-                              value={intelligentTargetField}
-                              onChange={(e) => setIntelligentTargetField(e.target.value)}
-                              className="w-full rounded-lg border border-slate-200 p-2.5 text-xs font-semibold text-slate-700 focus:ring-2 focus:ring-slate-900 outline-none bg-white"
-                            >
-                              <option value="Close Date">Close Date</option>
-                              <option value="Next Step">Next Step</option>
-                              <option value="Primary Decision Maker">Primary Decision Maker</option>
-                              <option value="Champion">Champion</option>
-                              <option value="Competitor">Competitor</option>
-                              <option value="Economic Buyer">Economic Buyer</option>
-                            </select>
-                          </div>
-
-                          {/* Allowed Data Sources Checkboxes */}
-                          <div className="space-y-2">
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                              Allowed Data Sources
-                            </label>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              <label className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50/30 cursor-pointer hover:bg-slate-50 transition">
-                                <input
-                                  type="checkbox"
-                                  checked={intelligentSources.gong}
-                                  onChange={(e) =>
-                                    setIntelligentSources({
-                                      ...intelligentSources,
-                                      gong: e.target.checked,
-                                    })
-                                  }
-                                  className="rounded border-slate-350 text-indigo-600 focus:ring-indigo-500"
-                                />
-                                <div className="text-left text-xs">
-                                  <span className="font-bold text-slate-700 flex items-center gap-1">
-                                    🎙️ Gong Transcripts
-                                  </span>
-                                  <span className="text-[9px] text-slate-400 block font-semibold">
-                                    Ingest and verify client and rep audio files
-                                  </span>
-                                </div>
-                              </label>
-
-                              <label className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50/30 cursor-pointer hover:bg-slate-50 transition">
-                                <input
-                                  type="checkbox"
-                                  checked={intelligentSources.gmail}
-                                  onChange={(e) =>
-                                    setIntelligentSources({
-                                      ...intelligentSources,
-                                      gmail: e.target.checked,
-                                    })
-                                  }
-                                  className="rounded border-slate-350 text-indigo-600 focus:ring-indigo-500"
-                                />
-                                <div className="text-left text-xs">
-                                  <span className="font-bold text-slate-700 flex items-center gap-1">
-                                    📧 Gmail Threads
-                                  </span>
-                                  <span className="text-[9px] text-slate-400 block font-semibold">
-                                    Analyze customer emails and negotiations
-                                  </span>
-                                </div>
-                              </label>
-
-                              <label className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50/30 cursor-pointer hover:bg-slate-50 transition">
-                                <input
-                                  type="checkbox"
-                                  checked={intelligentSources.calendar}
-                                  onChange={(e) =>
-                                    setIntelligentSources({
-                                      ...intelligentSources,
-                                      calendar: e.target.checked,
-                                    })
-                                  }
-                                  className="rounded border-slate-350 text-indigo-600 focus:ring-indigo-500"
-                                />
-                                <div className="text-left text-xs">
-                                  <span className="font-bold text-slate-700 flex items-center gap-1">
-                                    📅 Calendar Invites
-                                  </span>
-                                  <span className="text-[9px] text-slate-400 block font-semibold">
-                                    Sync invite lists, titles, and event desc
-                                  </span>
-                                </div>
-                              </label>
-
-                              <label className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50/30 cursor-pointer hover:bg-slate-50 transition">
-                                <input
-                                  type="checkbox"
-                                  checked={intelligentSources.salesloft}
-                                  onChange={(e) =>
-                                    setIntelligentSources({
-                                      ...intelligentSources,
-                                      salesloft: e.target.checked,
-                                    })
-                                  }
-                                  className="rounded border-slate-350 text-indigo-600 focus:ring-indigo-500"
-                                />
-                                <div className="text-left text-xs">
-                                  <span className="font-bold text-slate-700 flex items-center gap-1">
-                                    🚀 Salesloft Activities
-                                  </span>
-                                  <span className="text-[9px] text-slate-400 block font-semibold">
-                                    Track cadence and engagement events
-                                  </span>
-                                </div>
-                              </label>
-                            </div>
-                          </div>
-
-                          {/* Agent Autonomy */}
-                          <div className="space-y-3 pt-3 border-t border-slate-100">
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                              Agent Autonomy
-                            </label>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              <label
-                                onClick={() =>
-                                  setPolicyForm({
-                                    ...policyForm,
-                                    autonomyLevel: "Approval Required",
-                                  })
-                                }
-                                className={`p-3.5 rounded-xl border flex gap-3 cursor-pointer transition text-left duration-200 ${
-                                  policyForm.autonomyLevel === "Approval Required"
-                                    ? "border-indigo-600 bg-indigo-50/10 ring-2 ring-indigo-600/15"
-                                    : "border-slate-200 bg-slate-50/30 hover:bg-slate-50"
-                                }`}
-                              >
-                                <div className="pt-0.5">
-                                  <input
-                                    type="radio"
-                                    name="agentAutonomy"
-                                    checked={policyForm.autonomyLevel === "Approval Required"}
-                                    onChange={() => {}}
-                                    className="h-4 w-4 text-indigo-600 border-slate-300 focus:ring-indigo-500"
-                                  />
-                                </div>
-                                <div className="space-y-1">
-                                  <span className="font-bold text-slate-800 text-xs block">
-                                    Hybrid (Approval Required)
-                                  </span>
-                                  <p className="text-[11px] text-slate-500 leading-normal block font-medium">
-                                    AI alerts and recommends field updates to humans before writing
-                                    changes to the CRM. Otherwise requires human approval.
-                                  </p>
-                                </div>
-                              </label>
-
-                              <label
-                                onClick={() =>
-                                  setPolicyForm({
-                                    ...policyForm,
-                                    autonomyLevel: "Fully Autonomous",
-                                  })
-                                }
-                                className={`p-3.5 rounded-xl border flex gap-3 cursor-pointer transition text-left duration-200 ${
-                                  policyForm.autonomyLevel === "Fully Autonomous"
-                                    ? "border-indigo-600 bg-indigo-50/10 ring-2 ring-indigo-600/15"
-                                    : "border-slate-200 bg-slate-50/30 hover:bg-slate-50"
-                                }`}
-                              >
-                                <div className="pt-0.5">
-                                  <input
-                                    type="radio"
-                                    name="agentAutonomy"
-                                    checked={policyForm.autonomyLevel === "Fully Autonomous"}
-                                    onChange={() => {}}
-                                    className="h-4 w-4 text-indigo-600 border-slate-300 focus:ring-indigo-500"
-                                  />
-                                </div>
-                                <div className="space-y-1">
-                                  <span className="font-bold text-slate-800 text-xs block">
-                                    Always Auto-Update
-                                  </span>
-                                  <span className="text-[11px] text-slate-500 leading-normal block font-medium">
-                                    AI directly writes verified updates to CRM fields automatically
-                                    without human review.
-                                  </span>
-                                </div>
-                              </label>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Exclusions / Exceptions Section */}
-                    <div className="space-y-3 pt-3 border-t border-slate-100">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                        Policy Exceptions
-                      </label>
-                      <p className="text-[11px] text-slate-500">
-                        Configure filter exclusions to bypass validation checks for certain accounts
-                        or opportunities.
-                      </p>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <label className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50/30 cursor-pointer hover:bg-slate-50 transition">
-                          <input
-                            type="checkbox"
-                            checked={policyForm.exceptions.enterpriseOver1M}
-                            onChange={(e) =>
-                              setPolicyForm({
-                                ...policyForm,
-                                exceptions: {
-                                  ...policyForm.exceptions,
-                                  enterpriseOver1M: e.target.checked,
-                                },
-                              })
-                            }
-                            className="rounded border-slate-350 text-slate-900 focus:ring-slate-900"
-                          />
-                          <div className="text-left text-xs">
-                            <span className="font-bold text-slate-700 block">
-                              Enterprise deals over $1M
-                            </span>
-                            <span className="text-[9px] text-slate-400 block font-semibold">
-                              Excludes high-profile strategic accounts
-                            </span>
-                          </div>
-                        </label>
-
-                        <label className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50/30 cursor-pointer hover:bg-slate-50 transition">
-                          <input
-                            type="checkbox"
-                            checked={policyForm.exceptions.strategicAccounts}
-                            onChange={(e) =>
-                              setPolicyForm({
-                                ...policyForm,
-                                exceptions: {
-                                  ...policyForm.exceptions,
-                                  strategicAccounts: e.target.checked,
-                                },
-                              })
-                            }
-                            className="rounded border-slate-355 text-slate-900 focus:ring-slate-900"
-                          />
-                          <div className="text-left text-xs">
-                            <span className="font-bold text-slate-700 block">
-                              Strategic Key Accounts
-                            </span>
-                            <span className="text-[9px] text-slate-400 block font-semibold">
-                              Bypass globally tagged VIP clients
-                            </span>
-                          </div>
-                        </label>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <label className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50/30 cursor-pointer hover:bg-slate-50 transition">
-                          <input
-                            type="checkbox"
-                            checked={policyForm.exceptions.renewals}
-                            onChange={(e) =>
-                              setPolicyForm({
-                                ...policyForm,
-                                exceptions: {
-                                  ...policyForm.exceptions,
-                                  renewals: e.target.checked,
-                                },
-                              })
-                            }
-                            className="rounded border-slate-355 text-slate-900 focus:ring-slate-900"
-                          />
-                          <div className="text-left text-xs">
-                            <span className="font-bold text-slate-700 block">
-                              Renewals & Upsells
-                            </span>
-                            <span className="text-[9px] text-slate-400 block font-semibold">
-                              Apply rule to net-new pipeline only
-                            </span>
-                          </div>
-                        </label>
-
-                        <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/30 space-y-1">
-                          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
-                            Specific sales teams
-                          </span>
-                          <input
-                            type="text"
-                            value={policyForm.exceptions.specificTeams}
-                            onChange={(e) =>
-                              setPolicyForm({
-                                ...policyForm,
-                                exceptions: {
-                                  ...policyForm.exceptions,
-                                  specificTeams: e.target.value,
-                                },
-                              })
-                            }
-                            placeholder="e.g. EMEA Enterprise"
-                            className="w-full rounded border border-slate-200 p-1 text-[11px] font-semibold text-slate-750 focus:ring-1 focus:ring-slate-900 outline-none bg-white"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Governance Settings Section */}
-                    <div className="space-y-3 pt-3 border-t border-slate-100">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                        Governance & Compliance Settings
-                      </label>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1">
-                          <label className="text-[9px] text-slate-400 font-bold">
-                            Policy Owner
-                          </label>
-                          <input
-                            type="text"
-                            value={policyForm.governance.owner}
-                            onChange={(e) =>
-                              setPolicyForm({
-                                ...policyForm,
-                                governance: { ...policyForm.governance, owner: e.target.value },
-                              })
-                            }
-                            className="w-full rounded border border-slate-200 p-2 text-xs font-bold text-slate-700 bg-white outline-none"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[9px] text-slate-400 font-bold">
-                            Review Frequency
-                          </label>
-                          <select
-                            value={policyForm.governance.reviewFrequency}
-                            onChange={(e) =>
-                              setPolicyForm({
-                                ...policyForm,
-                                governance: {
-                                  ...policyForm.governance,
-                                  reviewFrequency: e.target.value,
-                                },
-                              })
-                            }
-                            className="w-full rounded border border-slate-200 p-2 text-xs font-bold text-slate-700 bg-white outline-none"
-                          >
-                            <option value="Monthly">Monthly</option>
-                            <option value="Quarterly">Quarterly</option>
-                            <option value="Annually">Annually</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1">
-                          <label className="text-[9px] text-slate-400 font-bold">
-                            Alert Recipients
-                          </label>
-                          <input
-                            type="text"
-                            value={policyForm.governance.recipients}
-                            onChange={(e) =>
-                              setPolicyForm({
-                                ...policyForm,
-                                governance: {
-                                  ...policyForm.governance,
-                                  recipients: e.target.value,
-                                },
-                              })
-                            }
-                            className="w-full rounded border border-slate-200 p-2 text-xs font-semibold text-slate-700 bg-white outline-none"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[9px] text-slate-400 font-bold">
-                            Expiration Date
-                          </label>
-                          <input
-                            type="date"
-                            value={policyForm.governance.expirationDate}
-                            onChange={(e) =>
-                              setPolicyForm({
-                                ...policyForm,
-                                governance: {
-                                  ...policyForm.governance,
-                                  expirationDate: e.target.value,
-                                },
-                              })
-                            }
-                            className="w-full rounded border border-slate-200 p-2 text-xs font-semibold text-slate-700 bg-white outline-none"
-                          />
-                        </div>
-                      </div>
-
-                      <label className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50/30 cursor-pointer hover:bg-slate-50 transition">
-                        <input
-                          type="checkbox"
-                          checked={policyForm.governance.auditLoggingEnabled}
-                          onChange={(e) =>
-                            setPolicyForm({
-                              ...policyForm,
-                              governance: {
-                                ...policyForm.governance,
-                                auditLoggingEnabled: e.target.checked,
-                              },
-                            })
-                          }
-                          className="rounded border-slate-350 text-slate-900 focus:ring-slate-900"
-                        />
-                        <div className="text-left text-xs">
-                          <span className="font-bold text-slate-700 block">
-                            Enable Audit trail Event Logging
-                          </span>
-                          <span className="text-[9px] text-slate-400 block font-semibold">
-                            Force every action & edit to post to the system Event log
-                          </span>
-                        </div>
-                      </label>
-                    </div>
-                  </div>
-                )}
-
-                {/* STEP 2 (Manual Mode) or STEP 3 (AI Mode): Upgraded Evidence Config & Confidence Bands */}
-                {((creationMethod === "manual" && policyDrawerStep === 2) ||
-                  (creationMethod === "ai" && policyDrawerStep === 3)) && (
-                  <div className="space-y-6">
-                    <div className="space-y-1">
-                      <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                        Configurable Evidence Sources
-                      </h3>
-                      <p className="text-[11px] text-slate-500">
-                        Optimize scanning scopes,priority bands, lookback windows, and inclusion
-                        criteria for each input channel.
-                      </p>
-                    </div>
-
-                    {/* Advanced Source Cards */}
-                    <div className="space-y-3">
-                      {[
-                        { key: "crm", label: "Salesforce CRM System", icon: "📊" },
-                        {
-                          key: "transcripts",
-                          label: "Meeting Transcripts (Gong/Chorus)",
-                          icon: "🎙️",
-                        },
-                        { key: "emails", label: "Customer Email Threads", icon: "✉️" },
-                        { key: "calendar", label: "Calendar Schedules & Organizers", icon: "🗓️" },
-                        { key: "salesloft", label: "Salesloft Activities & Cadences", icon: "⚡" },
-                      ].map((src) => {
-                        const isEnabled =
-                          policyForm.evidenceSources[
-                            src.key as keyof typeof policyForm.evidenceSources
-                          ];
-                        const cfg = policyForm.sourcesConfig[
-                          src.key as keyof typeof policyForm.sourcesConfig
-                        ] || {
-                          priority: "Secondary",
-                          lookback: 30,
-                          activityTypes: [],
-                          inclusionRules: "",
-                        };
-                        return (
-                          <div
-                            key={src.key}
-                            className={`p-4 rounded-xl border transition ${
-                              isEnabled
-                                ? "border-slate-900 bg-white ring-1 ring-slate-900/10 shadow-sm"
-                                : "border-slate-200 bg-slate-50/50 opacity-70"
-                            }`}
-                          >
-                            <div className="flex items-center justify-between mb-3">
-                              <div className="flex items-center gap-2">
-                                <span className="text-lg">{src.icon}</span>
-                                <span className="text-xs font-bold text-slate-800">
-                                  {src.label}
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setPolicyForm({
-                                    ...policyForm,
-                                    evidenceSources: {
-                                      ...policyForm.evidenceSources,
-                                      [src.key]: !isEnabled,
-                                    },
-                                  })
-                                }
-                                className={`rounded px-2 py-0.5 text-[9px] font-black uppercase tracking-wider transition ${
-                                  isEnabled
-                                    ? "bg-slate-900 text-white"
-                                    : "bg-slate-200 text-slate-500"
-                                }`}
-                              >
-                                {isEnabled ? "Active" : "Disabled"}
-                              </button>
-                            </div>
-
-                            {isEnabled && (
-                              <div className="grid grid-cols-2 gap-3 text-[10px] mt-2 border-t border-slate-100 pt-3 animate-fade-in">
-                                <div className="space-y-1">
-                                  <span className="text-slate-400 font-bold block">
-                                    Scan Priority
-                                  </span>
-                                  <select
-                                    value={cfg.priority}
-                                    onChange={(e) => {
-                                      const copy = { ...policyForm.sourcesConfig };
-                                      const targetKey =
-                                        src.key as keyof typeof policyForm.sourcesConfig;
-                                      copy[targetKey] = {
-                                        ...copy[targetKey],
-                                        priority: e.target.value as
-                                          "Primary" | "Secondary" | "Tertiary",
-                                      };
-                                      setPolicyForm({ ...policyForm, sourcesConfig: copy });
-                                    }}
-                                    className="rounded border border-slate-200 p-1 text-[11px] font-semibold text-slate-700 bg-white outline-none w-full"
-                                  >
-                                    <option value="Primary">Primary (Verified first)</option>
-                                    <option value="Secondary">Secondary (Fallbacks)</option>
-                                    <option value="Tertiary">Tertiary (Supplementary)</option>
-                                  </select>
-                                </div>
-
-                                <div className="space-y-1">
-                                  <span className="text-slate-400 font-bold block">
-                                    Lookback Window (Days)
-                                  </span>
-                                  <input
-                                    type="number"
-                                    value={cfg.lookback}
-                                    onChange={(e) => {
-                                      const copy = { ...policyForm.sourcesConfig };
-                                      const targetKey =
-                                        src.key as keyof typeof policyForm.sourcesConfig;
-                                      copy[targetKey] = {
-                                        ...copy[targetKey],
-                                        lookback: parseInt(e.target.value) || 30,
-                                      };
-                                      setPolicyForm({ ...policyForm, sourcesConfig: copy });
-                                    }}
-                                    className="rounded border border-slate-200 p-1 text-[11px] font-semibold text-slate-700 bg-white outline-none w-full"
-                                  />
-                                </div>
-
-                                <div className="col-span-2 space-y-1">
-                                  <span className="text-slate-400 font-bold block">
-                                    Inclusion / Exclusion Domain Rules
-                                  </span>
-                                  <input
-                                    type="text"
-                                    value={cfg.inclusionRules}
-                                    onChange={(e) => {
-                                      const copy = { ...policyForm.sourcesConfig };
-                                      const targetKey =
-                                        src.key as keyof typeof policyForm.sourcesConfig;
-                                      copy[targetKey] = {
-                                        ...copy[targetKey],
-                                        inclusionRules: e.target.value,
-                                      };
-                                      setPolicyForm({ ...policyForm, sourcesConfig: copy });
-                                    }}
-                                    placeholder="e.g. Exclude internal domains, Include customer replies only"
-                                    className="rounded border border-slate-200 p-1 text-[11px] font-medium text-slate-700 bg-white outline-none w-full"
-                                  />
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    {/* Confidence Bands & Distribution Chart */}
-                    <div className="space-y-4 pt-3 border-t border-slate-100">
-                      <div className="flex justify-between items-center">
-                        <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                          Confidence Threshold & Routing Bands
-                        </h4>
-                        <span className="text-xs font-black text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                          {policyForm.confidenceThreshold}%
-                        </span>
-                      </div>
                       <input
-                        type="range"
-                        min="50"
-                        max="99"
-                        value={policyForm.confidenceThreshold}
-                        onChange={(e) =>
-                          setPolicyForm({
-                            ...policyForm,
-                            confidenceThreshold: parseInt(e.target.value),
-                          })
-                        }
-                        className="w-full accent-slate-950"
+                        type="text"
+                        value={policyForm.policyName}
+                        onChange={(e) => setPolicyForm({ ...policyForm, policyName: e.target.value })}
+                        placeholder="e.g. Economic Buyer Verification"
+                        className="w-full rounded-lg border border-slate-200 p-2.5 text-xs focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-slate-850 bg-white"
                       />
-
-                      {/* Sparkline Mock Distribution Graph */}
-                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
-                        <span className="text-[9px] font-black uppercase text-slate-400 tracking-wider block">
-                          Estimated Accuracy Distribution Chart
-                        </span>
-                        <div className="flex items-end gap-1 h-12 pt-2">
-                          {[20, 25, 45, 60, 80, 95, 85, 70, 50, 30, 20, 10, 5, 2, 1].map(
-                            (val, idx) => (
-                              <div
-                                key={idx}
-                                className={`flex-1 rounded-t transition ${idx * 6 > policyForm.confidenceThreshold ? "bg-slate-200" : "bg-slate-800"}`}
-                                style={{ height: `${val}%` }}
-                              />
-                            ),
-                          )}
-                        </div>
-
-                        {/* Three Bands Table */}
-                        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-[10px]">
-                          <div className="p-2 bg-emerald-50 border border-emerald-150 rounded-lg text-emerald-800 space-y-0.5">
-                            <span className="font-bold block">
-                              Above {policyForm.confidenceThreshold}%
-                            </span>
-                            <span className="font-black text-[9px] block">Auto Apply</span>
-                            <span className="text-[9px] block leading-snug">
-                              Writes suggestions directly into CRM fields.
-                            </span>
-                          </div>
-
-                          <div className="p-2 bg-amber-50 border border-amber-150 rounded-lg text-amber-800 space-y-0.5">
-                            <span className="font-bold block">
-                              75% - {policyForm.confidenceThreshold}%
-                            </span>
-                            <span className="font-black text-[9px] block">Request Approval</span>
-                            <span className="text-[9px] block leading-snug">
-                              Routes to RevOps queues.
-                            </span>
-                          </div>
-
-                          <div className="p-2 bg-slate-100 border border-slate-200 rounded-lg text-slate-500 space-y-0.5">
-                            <span className="font-bold block">Below 75%</span>
-                            <span className="font-black text-[9px] block">No Action</span>
-                            <span className="text-[9px] block leading-snug">
-                              Alert is suppressed to prevent clutter.
-                            </span>
-                          </div>
-                        </div>
-                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-slate-650">
+                        Target Scope
+                      </label>
+                      <select
+                        value={scopeTarget}
+                        onChange={(e) => setScopeTarget(e.target.value)}
+                        className="w-full rounded-lg border border-slate-200 p-2.5 text-xs focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-slate-855 bg-white shadow-xs"
+                      >
+                        <option value="" disabled hidden>e.g., East Sales Team</option>
+                        <option value="East Sales Team">East Sales Team</option>
+                        <option value="West Sales Team">West Sales Team</option>
+                        <option value="Global Enterprises">Global Enterprises</option>
+                        <option value="Mid-Market Accounts">Mid-Market Accounts</option>
+                      </select>
                     </div>
                   </div>
-                )}
+                </div>
 
-                {/* STEP 3 (Manual Mode) or STEP 4 (AI Mode): Upgraded Simulation & Rule Enforcement */}
-                {((creationMethod === "manual" && policyDrawerStep === 3) ||
-                  (creationMethod === "ai" && policyDrawerStep === 4)) && (
-                  <div className="space-y-6">
-                    {/* Policy Simulation Dashboard */}
-                    <div className="space-y-3 bg-slate-50/50 p-4 rounded-xl border border-slate-200">
-                      <div className="space-y-0.5">
-                        <span className="text-[9px] font-black uppercase text-slate-400 tracking-wider block">
-                          Policy Run Simulation (Live Preview)
-                        </span>
-                        <h4 className="text-xs font-bold text-slate-800">
-                          Dry Run Metrics against historical CRM pipelines
-                        </h4>
-                      </div>
+                <hr className="border-slate-100" />
 
-                      <div className="grid grid-cols-4 gap-2 text-center text-xs">
-                        <div className="bg-white p-2.5 rounded-lg border border-slate-150">
-                          <span className="text-slate-400 font-bold block text-[8px] uppercase">
-                            Records Matched
-                          </span>
-                          <span className="text-sm font-black text-slate-800 mt-0.5 block">
-                            164
-                          </span>
-                        </div>
-                        <div className="bg-white p-2.5 rounded-lg border border-slate-150">
-                          <span className="text-slate-400 font-bold block text-[8px] uppercase">
-                            Auto-Fixes
-                          </span>
-                          <span className="text-sm font-black text-emerald-600 mt-0.5 block">
-                            118
-                          </span>
-                        </div>
-                        <div className="bg-white p-2.5 rounded-lg border border-slate-150">
-                          <span className="text-slate-400 font-bold block text-[8px] uppercase">
-                            Need Review
-                          </span>
-                          <span className="text-sm font-black text-amber-600 mt-0.5 block">46</span>
-                        </div>
-                        <div className="bg-white p-2.5 rounded-lg border border-slate-150">
-                          <span className="text-slate-400 font-bold block text-[8px] uppercase">
-                            Est. Accuracy
-                          </span>
-                          <span className="text-sm font-black text-indigo-700 mt-0.5 block">
-                            96.8%
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Business Impact Estimation */}
-                      <div className="bg-emerald-50 border border-emerald-200/50 p-3 rounded-lg text-emerald-800 text-[10px] font-semibold">
-                        📈 **Forecast commitment reliability predicted to increase by 8.4%** across
-                        all SMB & Mid-Market branches.
-                      </div>
+                {/* Section 2: The Goal & Context */}
+                <div className="space-y-4">
+                  <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                    Section 2: The Goal & Context
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-slate-650">
+                        Target Field to Manage
+                      </label>
+                      <select
+                        value={policyForm.intelligentFields.find(f => f.enabled)?.name || "Close Date"}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setPolicyForm(prev => ({
+                            ...prev,
+                            intelligentFields: prev.intelligentFields.map(f => ({ ...f, enabled: f.name === val }))
+                          }));
+                        }}
+                        className="w-full rounded-lg border border-slate-200 p-2.5 text-xs focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-slate-855 bg-white shadow-xs"
+                      >
+                        <option value="Close Date">Close Date</option>
+                        <option value="Next Step">Next Step</option>
+                        <option value="Economic Buyer">Economic Buyer</option>
+                        <option value="Champion">Champion</option>
+                        <option value="Competitor">Competitor</option>
+                      </select>
                     </div>
 
-                    {/* 5 Sample Matching Records */}
-                    <div className="space-y-2">
-                      <span className="text-[9px] font-black uppercase text-slate-400 tracking-wider block">
-                        5 Sample Matching CRM Records
-                      </span>
-                      <div className="rounded-xl border border-slate-200 overflow-hidden divide-y divide-slate-150 text-[10px]">
-                        {[
-                          {
-                            account: "Acme Corporation",
-                            stage: "Proposal",
-                            gap: "Economic Buyer Missing",
-                            sugg: "Assign Sarah Jenkins (Gong 94%)",
-                          },
-                          {
-                            account: "Globex Inc",
-                            stage: "Negotiation",
-                            gap: "Primary Decision Maker Missing",
-                            sugg: "Assign Dave Miller (Email 96%)",
-                          },
-                          {
-                            account: "Umbrella Corp",
-                            stage: "Discovery",
-                            gap: "Competitor Field Empty",
-                            sugg: "Assign 'Competitor X' (Transcript 88%)",
-                          },
-                          {
-                            account: "Initech",
-                            stage: "Proposal",
-                            gap: "Stale Date (32 Days Stagnant)",
-                            sugg: "Recommend Close Date update",
-                          },
-                          {
-                            account: "Hooli LLC",
-                            stage: "Negotiation",
-                            gap: "Economic Buyer Mismatch",
-                            sugg: "Align to Richard Hendricks (97%)",
-                          },
-                        ].map((row, idx) => (
-                          <div
-                            key={idx}
-                            className="p-3 bg-white hover:bg-slate-50 flex items-center justify-between"
-                          >
-                            <div className="space-y-0.5 text-left">
-                              <span className="font-bold text-slate-800">{row.account}</span>
-                              <span className="text-slate-400 block text-[9px]">
-                                Stage: {row.stage} • Gap: {row.gap}
-                              </span>
-                            </div>
-                            <span className="text-[9px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">
-                              Suggestion: {row.sugg}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* AI Explainability reasoning Panel */}
-                    <div className="space-y-3 pt-3 border-t border-slate-100">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                        AI Explainability Reasoning Preview
-                      </span>
-                      <div className="space-y-3 text-[10px]">
-                        {[
-                          {
-                            step: "1. Pipeline Filter Scopes",
-                            desc: "Filters CRM Opportunities moving between Proposal & Negotiation, excluding strategic key accounts.",
-                          },
-                          {
-                            step: "2. Evidence Scan & Extraction",
-                            desc: "Scrapes Gong recordings & inbound Gmail threads from last 60 days to match Economic Buyer entities.",
-                          },
-                          {
-                            step: "3. Routing & Enforcement",
-                            desc: "If inferred Economic Buyer confidence exceeds 95% threshold, auto-fill field. Else, flags warning to AE.",
-                          },
-                        ].map((node, nIdx) => (
-                          <div key={nIdx} className="flex gap-3">
-                            <div className="h-5 w-5 rounded-full bg-slate-900 text-white font-bold flex items-center justify-center shrink-0">
-                              {nIdx + 1}
-                            </div>
-                            <div className="space-y-0.5 text-left pt-0.5">
-                              <span className="font-bold text-slate-750 block">{node.step}</span>
-                              <span className="text-slate-500 leading-normal block">
-                                {node.desc}
-                              </span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Enforcement selector */}
-                    <div className="space-y-3 pt-3 border-t border-slate-100">
-                      <div className="space-y-1">
-                        <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                          Enforcement Mode
-                        </h3>
-                        <p className="text-[11px] text-slate-500">
-                          Choose validation block behaviors for AE progression.
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-4">
-                        {[
-                          {
-                            mode: "Hard Rule",
-                            description:
-                              "Blocks the stage change entirely until missing elements are updated.",
-                            previewTitle: "AE Stage Block Flow",
-                            previewSteps: [
-                              "AE attempts to move Proposal → Negotiation",
-                              "Stage movement BLOCKED by validation gate",
-                              "AI identifies suggested value & reveals widget",
-                              "AE accepts suggestion to complete transition",
-                            ],
-                          },
-                          {
-                            mode: "Soft Rule",
-                            description:
-                              "Allows the change but warns the AE with instant suggestions.",
-                            previewTitle: "AE Alert & Prompt Flow",
-                            previewSteps: [
-                              "AE moves Proposal → Negotiation",
-                              "Warning logs: 'Primary Decision Maker missing'",
-                              "AI prompts: 'Identified Sarah Johnson (96% conf)'",
-                              "AE clicks 'Accept' or continues anyway",
-                            ],
-                          },
-                        ].map((item) => {
-                          const isSelected = policyForm.enforcementMode === item.mode;
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-slate-655 block">
+                        Fetch Data From
+                      </label>
+                      <div className="flex gap-2">
+                        {["Gmail", "Gong", "Slack"].map((source) => {
+                          const key = source === "Gmail" ? "emails" : source === "Gong" ? "transcripts" : "slack";
+                          const isSelected = key === "emails" ? policyForm.evidenceSources.emails : key === "transcripts" ? policyForm.evidenceSources.transcripts : true;
                           return (
                             <button
-                              key={item.mode}
-                              onClick={() =>
-                                setPolicyForm({
-                                  ...policyForm,
-                                  enforcementMode: item.mode as "Hard Rule" | "Soft Rule",
-                                })
-                              }
-                              className={`text-left p-4 rounded-xl border transition flex flex-col justify-between ${
+                              key={source}
+                              type="button"
+                              onClick={() => {
+                                if (key === "emails" || key === "transcripts") {
+                                  setPolicyForm(prev => ({
+                                    ...prev,
+                                    evidenceSources: {
+                                      ...prev.evidenceSources,
+                                      [key]: !prev.evidenceSources[key]
+                                    }
+                                  }));
+                                }
+                              }}
+                              className={`px-4 py-2 rounded-lg text-xs font-bold border transition cursor-pointer ${
                                 isSelected
-                                  ? "border-slate-900 bg-white ring-2 ring-slate-900 shadow-md"
-                                  : "border-slate-200 bg-slate-50 hover:bg-slate-100"
+                                  ? "bg-indigo-50 border-indigo-200 text-indigo-700 font-extrabold"
+                                  : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
                               }`}
                             >
-                              <div className="space-y-2">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-xs font-black text-slate-800">
-                                    {item.mode}
-                                  </span>
-                                  <div
-                                    className={`h-4 w-4 rounded-full border flex items-center justify-center ${isSelected ? "border-slate-900" : "border-slate-300"}`}
-                                  >
-                                    {isSelected && (
-                                      <div className="h-2 w-2 rounded-full bg-slate-900" />
-                                    )}
-                                  </div>
-                                </div>
-                                <p className="text-[10px] text-slate-500 leading-normal font-medium">
-                                  {item.description}
-                                </p>
-                              </div>
-
-                              <div className="mt-4 p-3 bg-slate-50/50 rounded-lg border border-slate-200/80 w-full text-left space-y-1">
-                                <span className="text-[9px] font-black uppercase text-slate-400 tracking-wider block">
-                                  {item.previewTitle}
-                                </span>
-                                <div className="space-y-1 text-[9px] text-slate-650 font-semibold pl-1 border-l border-indigo-400">
-                                  {item.previewSteps.map((step, sIdx) => (
-                                    <div key={sIdx} className="truncate">
-                                      ↳ {step}
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
+                              {source}
                             </button>
                           );
                         })}
                       </div>
                     </div>
                   </div>
-                )}
+                </div>
 
-                {/* STEP 4 (Manual Mode) or STEP 5 (AI Mode): Upgraded Review & Save */}
-                {((creationMethod === "manual" && policyDrawerStep === 4) ||
-                  (creationMethod === "ai" && policyDrawerStep === 5)) && (
-                  <div className="space-y-5">
-                    <div className="space-y-1">
-                      <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                        Review Policy Summary
+                <hr className="border-slate-100" />
+
+                    {/* Section 3: Agent Instructions */}
+                    <div className="space-y-4">
+                      <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                        Section 3: Agent Instructions
                       </h3>
-                      <p className="text-[11px] text-slate-400">
-                        Ready to activate the new RevOps rule.
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/20 divide-y divide-slate-100 text-xs">
-                      <div className="p-4 grid grid-cols-3 gap-2">
-                        <span className="font-bold text-slate-400">Policy Name:</span>
-                        <span className="col-span-2 font-bold text-slate-800">
-                          {policyForm.policyName}
-                        </span>
-                      </div>
-                      <div className="p-4 grid grid-cols-3 gap-2">
-                        <span className="font-bold text-slate-400">Scope:</span>
-                        <span className="col-span-2 font-semibold text-slate-700">
-                          {policyForm.scopeObject} ({policyForm.scopePipeline}) • Stage:{" "}
-                          {policyForm.scopeTransition}
-                        </span>
-                      </div>
-                      <div className="p-4 grid grid-cols-3 gap-2">
-                        <span className="font-bold text-slate-400">Detection Logic:</span>
-                        <span className="col-span-2 font-semibold text-slate-650">
-                          Trigger logic conjunction: {policyForm.conjunction} <br />
-                          {policyForm.visualRules.map((r, i) => (
-                            <span key={i} className="block mt-0.5 text-indigo-900">
-                              • {r.field} {r.operator} {r.value}
-                            </span>
-                          ))}
-                        </span>
-                      </div>
-                      <div className="p-4 grid grid-cols-3 gap-2">
-                        <span className="font-bold text-slate-400">Enforcement & Mode:</span>
-                        <span className="col-span-2 flex items-center gap-1.5">
-                          <span className="rounded bg-slate-900 text-white font-bold text-[10px] px-1.5 py-0.5">
-                            {policyForm.enforcementMode}
-                          </span>
-                          <span className="text-slate-450">•</span>
-                          <span className="font-semibold text-slate-700">
-                            {policyForm.autonomyLevel}
-                          </span>
-                        </span>
-                      </div>
-                      {policyType === "intelligent" && (
-                        <div className="p-4 grid grid-cols-3 gap-2">
-                          <span className="font-bold text-slate-400">AI Enhanced Fields:</span>
-                          <span className="col-span-2 font-bold text-indigo-700">
-                            {policyForm.intelligentFields
-                              .filter((f) => f.enabled)
-                              .map((f) => f.name)
-                              .join(", ") || "None"}
-                          </span>
-                        </div>
-                      )}
-                      <div className="p-4 grid grid-cols-3 gap-2">
-                        <span className="font-bold text-slate-400">Active Exclusions:</span>
-                        <span className="col-span-2 font-bold text-slate-700">
-                          {Object.entries(policyForm.exceptions)
-                            .filter(([_, enabled]) => enabled === true)
-                            .map(([key]) => key)
-                            .join(", ") || "None"}
-                        </span>
-                      </div>
-                      <div className="p-4 grid grid-cols-3 gap-2">
-                        <span className="font-bold text-slate-400">Governance Settings:</span>
-                        <span className="col-span-2 font-semibold text-slate-600">
-                          Owner: {policyForm.governance.owner} • Review:{" "}
-                          {policyForm.governance.reviewFrequency} • Alerts:{" "}
-                          {policyForm.governance.recipients}
-                        </span>
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] font-bold text-slate-655">
+                          AI Prompt
+                        </label>
+                        <textarea
+                          value={policyForm.prompt}
+                          onChange={(e) => setPolicyForm({ ...policyForm, prompt: e.target.value })}
+                          placeholder="Tell the AI exactly what to look for and extract..."
+                          className="w-full h-24 rounded-lg border border-slate-200 p-3 text-xs focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none text-slate-800 leading-normal"
+                        />
                       </div>
                     </div>
 
-                    {/* Simulation results summary */}
-                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
-                      <span className="text-[9px] font-black uppercase text-slate-400 tracking-wider block">
-                        Dry Run Verification Stats
-                      </span>
-                      <div className="grid grid-cols-3 gap-3 text-center text-xs font-bold text-slate-800">
-                        <div>
-                          <span className="text-slate-400 font-medium block text-[8px]">
-                            Matched Accounts
-                          </span>
-                          <span>164</span>
-                        </div>
-                        <div>
-                          <span className="text-slate-400 font-medium block text-[8px]">
-                            Auto Fixes
-                          </span>
-                          <span className="text-emerald-700">118</span>
-                        </div>
-                        <div>
-                          <span className="text-slate-400 font-medium block text-[8px]">
-                            Est. Accuracy
-                          </span>
-                          <span className="text-indigo-700">96.8%</span>
-                        </div>
+                    <hr className="border-slate-100" />
+
+                    {/* Section 4: Trigger */}
+                    <div className="space-y-4">
+                      <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                        Section 4: Trigger (When should this run?)
+                      </h3>
+                      <div className="space-y-3">
+                        <label className="flex items-start gap-2.5 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="policyTriggerType"
+                            checked={policyTriggerType === "time"}
+                            onChange={() => setPolicyTriggerType("time")}
+                            className="mt-0.5 rounded-full border-slate-300 text-indigo-650 focus:ring-indigo-500 h-3.5 w-3.5"
+                          />
+                          <div className="text-xs flex-1">
+                            <span className="font-bold text-slate-800">Time-Based:</span>
+                            <p className="text-[10px] text-slate-500 mt-0.5">Runs on a recurring schedule.</p>
+                            
+                            {policyTriggerType === "time" && (
+                              <div className="mt-2.5 max-w-[200px]">
+                                <select
+                                  value={updateFrequency}
+                                  onChange={(e) => setUpdateFrequency(e.target.value)}
+                                  className="w-full text-xs font-semibold text-slate-800 border border-slate-200 bg-white p-2 rounded-lg focus:ring-1 focus:ring-indigo-500 outline-none cursor-pointer shadow-xs"
+                                >
+                                  <option value="Daily">Daily</option>
+                                  <option value="Weekly">Weekly</option>
+                                  <option value="Monthly">Monthly</option>
+                                  <option value="On-Demand">On-Demand</option>
+                                </select>
+                              </div>
+                            )}
+                          </div>
+                        </label>
+
+                        <label className="flex items-start gap-2.5 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="policyTriggerType"
+                            checked={policyTriggerType === "event"}
+                            onChange={() => setPolicyTriggerType("event")}
+                            className="mt-0.5 rounded-full border-slate-300 text-indigo-655 focus:ring-indigo-500 h-3.5 w-3.5"
+                          />
+                          <div className="text-xs flex-1">
+                            <span className="font-bold text-slate-800">Event-Based:</span>
+                            <p className="text-[10px] text-slate-500 mt-0.5">The agent only evaluates when specific CRM conditions are met.</p>
+                            
+                            {policyTriggerType === "event" && (
+                              <div className="mt-2.5 p-3 bg-slate-50 border border-slate-150 rounded-xl space-y-2">
+                                <div className="flex items-center gap-2 text-[10px] font-bold text-slate-600">
+                                  <span>IF Opportunity Stage changes to</span>
+                                  <span className="bg-white border border-slate-200 px-2 py-0.5 rounded text-slate-500">Negotiation</span>
+                                </div>
+                                <div className="flex items-center gap-2 text-[10px] font-bold text-slate-650">
+                                  <span>AND Primary Decision Maker is empty</span>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </label>
                       </div>
                     </div>
 
-                    {/* Impact Estimation Card */}
-                    <div className="bg-emerald-50 border border-emerald-250 p-4 rounded-xl space-y-2">
-                      <h4 className="text-[10px] font-black uppercase text-emerald-800 tracking-wider">
-                        Estimated Business Impact
-                      </h4>
-                      <ul className="space-y-1 text-xs text-emerald-700 font-semibold">
-                        <li>• Applies directly to ~164 active deal pipelines</li>
-                        <li>• Forecast commitment reliability is expected to rise by 8.4%</li>
-                        <li>• Auto-fills an estimated 132 fields using unstructured data</li>
-                      </ul>
+                    <hr className="border-slate-100" />
+
+                    {/* Section 5: AI Autonomy & Enforcement */}
+                    <div className="space-y-4">
+                      <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                        Section 5: AI Autonomy & Enforcement
+                      </h3>
+                      
+                      {/* AI Agent Autonomy */}
+                      <div className="space-y-3">
+                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                          AI Agent Autonomy
+                        </label>
+                        
+                        <label className="flex items-start gap-2.5 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="autonomyLevel"
+                            checked={policyForm.autonomyLevel === "Hybrid"}
+                            onChange={() => setPolicyForm({ ...policyForm, autonomyLevel: "Hybrid" })}
+                            className="mt-0.5 rounded-full border-slate-300 text-indigo-650 focus:ring-indigo-500 h-3.5 w-3.5"
+                          />
+                          <div className="text-xs">
+                            <span className="font-bold text-slate-800">Hybrid (Recommend & Auto-Update on high confidence)</span>
+                          </div>
+                        </label>
+
+                        <label className="flex items-start gap-2.5 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="autonomyLevel"
+                            checked={policyForm.autonomyLevel === "Human-in-the-Loop"}
+                            onChange={() => setPolicyForm({ ...policyForm, autonomyLevel: "Human-in-the-Loop" })}
+                            className="mt-0.5 rounded-full border-slate-300 text-indigo-655 focus:ring-indigo-500 h-3.5 w-3.5"
+                          />
+                          <div className="text-xs">
+                            <span className="font-bold text-slate-800">Human-in-the-Loop (Request Approval for all recommendations)</span>
+                          </div>
+                        </label>
+
+                        <label className="flex items-start gap-2.5 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="autonomyLevel"
+                            checked={policyForm.autonomyLevel === "Copilot-Only"}
+                            onChange={() => setPolicyForm({ ...policyForm, autonomyLevel: "Copilot-Only" })}
+                            className="mt-0.5 rounded-full border-slate-300 text-indigo-655 focus:ring-indigo-500 h-3.5 w-3.5"
+                          />
+                          <div className="text-xs">
+                            <span className="font-bold text-slate-800">Copilot-Only (Post recommendations to Copilot channel only)</span>
+                          </div>
+                        </label>
+                      </div>
+
+                      {/* Rule Type */}
+                      <div className="space-y-3 pt-3 border-t border-slate-100">
+                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                          Rule Type
+                        </label>
+
+                        <label className="flex items-start gap-2.5 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="enforcementMode"
+                            checked={policyForm.enforcementMode === "Hard Rule"}
+                            onChange={() => setPolicyForm({ ...policyForm, enforcementMode: "Hard Rule" })}
+                            className="mt-0.5 rounded-full border-slate-300 text-indigo-650 focus:ring-indigo-500 h-3.5 w-3.5"
+                          />
+                          <div className="text-xs">
+                            <span className="font-bold text-slate-800">Hard Rule (Block CRM Stage Movement if not verified)</span>
+                          </div>
+                        </label>
+
+                        <label className="flex items-start gap-2.5 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="enforcementMode"
+                            checked={policyForm.enforcementMode === "Soft Rule"}
+                            onChange={() => setPolicyForm({ ...policyForm, enforcementMode: "Soft Rule" })}
+                            className="mt-0.5 rounded-full border-slate-300 text-indigo-655 focus:ring-indigo-500 h-3.5 w-3.5"
+                          />
+                          <div className="text-xs">
+                            <span className="font-bold text-slate-800">Soft Rule (Flag warning only, allow AE to proceed)</span>
+                          </div>
+                        </label>
+
+                        <label className="flex items-start gap-2.5 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="enforcementMode"
+                            checked={policyForm.enforcementMode === "Silent"}
+                            onChange={() => setPolicyForm({ ...policyForm, enforcementMode: "Silent" })}
+                            className="mt-0.5 rounded-full border-slate-300 text-indigo-655 focus:ring-indigo-500 h-3.5 w-3.5"
+                          />
+                          <div className="text-xs">
+                            <span className="font-bold text-slate-800">Silent (Audit logs only)</span>
+                          </div>
+                        </label>
+                      </div>
                     </div>
                   </div>
-                )}
-              </div>
 
-              {/* Footer */}
-              <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between">
-                <button
-                  onClick={() => {
-                    if (policyDrawerStep === 1) {
-                      setIsPolicyDrawerOpen(false);
-                    } else if (
-                      creationMethod === "manual" &&
-                      policyDrawerStep === 3 &&
-                      policyType === "stage_gate"
-                    ) {
-                      setPolicyDrawerStep(1);
-                    } else if (
-                      creationMethod === "ai" &&
-                      policyDrawerStep === 4 &&
-                      policyType === "stage_gate"
-                    ) {
-                      setPolicyDrawerStep(2);
-                    } else {
-                      setPolicyDrawerStep((prev) => prev - 1);
-                    }
-                  }}
-                  className="rounded border border-slate-200 bg-white hover:bg-slate-50 font-bold text-xs px-4 py-2 text-slate-600 transition"
-                >
-                  {policyDrawerStep === 1 ? "Cancel" : "Back"}
-                </button>
-
-                <div className="flex gap-2">
-                  {policyDrawerStep < (creationMethod === "manual" ? 4 : 5) ? (
-                    creationMethod === "ai" && policyDrawerStep === 1 ? null : (
-                      <button
-                        onClick={() => {
-                          if (
-                            creationMethod === "manual" &&
-                            policyDrawerStep === 1 &&
-                            policyType === "stage_gate"
-                          ) {
-                            setPolicyDrawerStep(3);
-                          } else if (
-                            creationMethod === "ai" &&
-                            policyDrawerStep === 2 &&
-                            policyType === "stage_gate"
-                          ) {
-                            setPolicyDrawerStep(4);
-                          } else {
-                            setPolicyDrawerStep((prev) => prev + 1);
-                          }
-                        }}
-                        className="rounded bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-5 py-2 flex items-center gap-1.5 shadow transition"
-                      >
-                        <span>Continue</span>
-                        <ChevronRight className="h-4 w-4" />
-                      </button>
-                    )
-                  ) : (
-                    <>
-                      <button
-                        onClick={() => handleSavePolicy(false)}
-                        className="rounded border border-slate-200 bg-white hover:bg-slate-50 font-bold text-xs px-4 py-2 text-slate-600 transition"
-                      >
-                        Save Draft
-                      </button>
-                      <button
-                        onClick={() => handleSavePolicy(true)}
-                        className="rounded bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-5 py-2 shadow transition"
-                      >
-                        Enable Policy
-                      </button>
-                    </>
-                  )}
+                  {/* Footer */}
+                  <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex items-center justify-end gap-2.5">
+                    <button
+                      onClick={() => setIsPolicyDrawerOpen(false)}
+                      className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-bold text-xs px-4.5 py-2.5 text-slate-600 transition cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={() => handleSavePolicy(true)}
+                      className="rounded-lg bg-indigo-650 hover:bg-indigo-700 text-white font-bold text-xs px-5 py-2.5 shadow transition cursor-pointer"
+                    >
+                      Save & Activate Policy
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          )}
 
       {/* AI COPILOT RESOLVE & PREVENT MODAL */}
       {isFixCopilotModalOpen && (
@@ -6669,14 +5422,20 @@ export function DataQualityCenter({
 
       {/* AI FORECAST AUDIT COPILOT MODAL */}
       {isCopilotDrawerOpen && (
-        <div className="fixed inset-0 z-50 overflow-hidden text-slate-800 font-sans flex items-center justify-center p-4 sm:p-6">
+        <div className={`fixed inset-0 z-50 overflow-hidden text-slate-800 font-sans ${
+          copilotViewMode === "modal" ? "flex items-center justify-center p-4 sm:p-6" : ""
+        }`}>
           {/* Backdrop */}
           <div
             className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity animate-fade-in"
             onClick={() => setIsCopilotDrawerOpen(false)}
           />
 
-          <div className="relative w-full max-w-xl bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col justify-between animate-scale-up max-h-[90vh] overflow-hidden z-10">
+          <div className={
+            copilotViewMode === "modal"
+              ? "relative w-full max-w-xl bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col justify-between animate-scale-up max-h-[90vh] overflow-hidden z-10"
+              : "absolute inset-y-0 right-0 w-full max-w-lg bg-white border-l border-slate-200 shadow-2xl flex flex-col justify-between animate-slide-left h-full overflow-hidden z-10"
+          }>
             {/* Header */}
             <div className="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -7199,8 +5958,47 @@ export function DataQualityCenter({
                         <div className="pt-2 border-t border-slate-100">
                           <button
                             onClick={() => {
-                              setCopilotSelectedFixType("intelligent");
-                              setIsFixCopilotModalOpen(true);
+                              setPolicyForm((prev) => ({
+                                ...prev,
+                                prompt: "Extract commitments from communication transcripts and auto-flag stale Close Dates.",
+                                policyName: "Intelligent Close Date Audits",
+                                scopeObject: "Opportunity",
+                                scopePipeline: "All",
+                                scopeTransition: "Proposal → Negotiation",
+                                detectionLogic: "Continuous Scan of Gong Transcripts & Gmail Threads to verify Close Date",
+                                evidenceSources: {
+                                  crm: true,
+                                  transcripts: true,
+                                  emails: true,
+                                  calendar: false,
+                                  salesloft: false,
+                                },
+                                confidenceThreshold: 95,
+                                autonomyLevel: "Approval Required",
+                                enforcementMode: "Soft Rule",
+                                intelligentFields: prev.intelligentFields.map(field => 
+                                  field.name === "Close Date" 
+                                    ? { ...field, enabled: true } 
+                                    : { ...field, enabled: false }
+                                ),
+                                filters: {
+                                  minimumDealValue: 50000,
+                                  specificStages: "Negotiation,Proposal,Commit",
+                                  strategicAccounts: false,
+                                  renewals: false,
+                                  specificTeams: "",
+                                },
+                                governance: {
+                                  owner: "Kevin Chen",
+                                  reviewFrequency: "Monthly",
+                                  recipients: "revops-alerts@salesloft.com",
+                                  expirationDate: "2026-12-31",
+                                  auditLoggingEnabled: true,
+                                },
+                              }));
+                              setCreationMethod("manual");
+                              setPolicyDrawerStep(1);
+                              setIsPolicyDrawerOpen(true);
                             }}
                             className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                           >
@@ -7239,8 +6037,47 @@ export function DataQualityCenter({
                         <div className="pt-2 border-t border-slate-100">
                           <button
                             onClick={() => {
-                              setCopilotSelectedFixType("stage_gate");
-                              setIsFixCopilotModalOpen(true);
+                              setPolicyForm((prev) => ({
+                                ...prev,
+                                prompt: "Nudge AEs via Slack during pipeline transitions when 'Next Steps' is generic/empty.",
+                                policyName: "Next Step Soft-Gates (Negotiation)",
+                                scopeObject: "Opportunity",
+                                scopePipeline: "All",
+                                scopeTransition: "Proposal → Negotiation",
+                                detectionLogic: "Nudge AEs via Slack when Negotiation next steps are generic or empty",
+                                evidenceSources: {
+                                  crm: true,
+                                  transcripts: false,
+                                  emails: false,
+                                  calendar: false,
+                                  salesloft: false,
+                                },
+                                confidenceThreshold: 90,
+                                autonomyLevel: "Recommend Only",
+                                enforcementMode: "Soft Rule",
+                                intelligentFields: prev.intelligentFields.map(field => 
+                                  field.name === "Next Step" 
+                                    ? { ...field, enabled: true } 
+                                    : { ...field, enabled: false }
+                                ),
+                                filters: {
+                                  minimumDealValue: 0,
+                                  specificStages: "Negotiation",
+                                  strategicAccounts: false,
+                                  renewals: false,
+                                  specificTeams: "",
+                                },
+                                governance: {
+                                  owner: "Kevin Chen",
+                                  reviewFrequency: "Monthly",
+                                  recipients: "revops-alerts@salesloft.com",
+                                  expirationDate: "2026-12-31",
+                                  auditLoggingEnabled: true,
+                                },
+                              }));
+                              setCreationMethod("manual");
+                              setPolicyDrawerStep(1);
+                              setIsPolicyDrawerOpen(true);
                             }}
                             className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                           >
