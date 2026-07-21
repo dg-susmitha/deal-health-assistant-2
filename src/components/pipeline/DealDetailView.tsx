@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   X,
   Calendar,
@@ -24,6 +24,7 @@ import {
   Star,
   AlertTriangle,
   ExternalLink,
+  History,
 } from "lucide-react";
 import { toast } from "sonner";
 import { initialDeals, fmtCurrency, type Deal, type Stage } from "@/lib/pipeline-data";
@@ -33,6 +34,7 @@ type Props = {
   deal: Deal;
   onClose: () => void;
   onTryAdvanceStage?: (dealId: string, targetStage: Stage) => void;
+  allDeals?: Deal[];
 };
 
 type Stakeholder = {
@@ -44,6 +46,12 @@ type Stakeholder = {
 
 const stakeholdersFor = (dealId: string): Stakeholder[] => {
   return [
+    {
+      name: "Todd Tolmac",
+      title: "CEO",
+      tag: "Primary Decision Maker",
+      lastEngaged: "Jul 23",
+    },
     {
       name: "Andy Farley",
       title: "VP of Sales",
@@ -123,9 +131,10 @@ const emails: ActivityEmail[] = [
   },
 ];
 
-export function DealDetailView({ deal, onClose, onTryAdvanceStage }: Props) {
+export function DealDetailView({ deal, onClose, onTryAdvanceStage, allDeals }: Props) {
   const [selectedId, setSelectedId] = useState(deal.id);
-  const selected = initialDeals.find((d) => d.id === selectedId) ?? deal;
+  const activeDeals = allDeals && allDeals.length > 0 ? allDeals : initialDeals;
+  const selected = activeDeals.find((d) => d.id === selectedId) ?? deal;
 
   const [stakeholders, setStakeholders] = useState<Stakeholder[]>(stakeholdersFor(selected.id));
   const [fields, setFields] = useState<Record<string, OverviewField>>({
@@ -150,7 +159,11 @@ export function DealDetailView({ deal, onClose, onTryAdvanceStage }: Props) {
       value: "Poor Service and Support",
     },
     competitor: { key: "competitor", label: "Competitor", value: "None" },
-    champion: { key: "champion", label: "Champion", value: "" },
+    decision_maker: {
+      key: "decision_maker",
+      label: "Decision Maker",
+      value: selected.stage === "Proposal Sent" || selected.stage === "Negotiating" || selected.stage === "Closing" ? "Todd Tolmac" : "",
+    },
     next_steps: {
       key: "next_steps",
       label: "Next Steps",
@@ -161,13 +174,27 @@ export function DealDetailView({ deal, onClose, onTryAdvanceStage }: Props) {
     manager_notes: { key: "manager_notes", label: "Manager Notes", value: "" },
   });
 
+  useEffect(() => {
+    if (selected.stage === "Proposal Sent" || selected.stage === "Negotiating" || selected.stage === "Closing") {
+      setFields((prev) => ({
+        ...prev,
+        decision_maker: {
+          ...prev.decision_maker,
+          key: "decision_maker",
+          label: "Decision Maker",
+          value: "Todd Tolmac",
+        },
+      }));
+    }
+  }, [selected.stage, selectedId]);
+
   const [closeDateApproved, setCloseDateApproved] = useState(false);
   const [closeDateValue, setCloseDateValue] = useState("Jan 20, 2024");
   const [closeDatePopoverOpen, setCloseDatePopoverOpen] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedback, setFeedback] = useState("");
 
-  const [smartExpanded, setSmartExpanded] = useState(true);
+  const [smartExpanded, setSmartExpanded] = useState(false);
   const [smartPending, setSmartPending] = useState<Record<string, boolean>>({
     close_date: true,
     amount: true,
@@ -176,7 +203,7 @@ export function DealDetailView({ deal, onClose, onTryAdvanceStage }: Props) {
   const [smartUpdateTab, setSmartUpdateTab] = useState<"approval" | "updated">("approval");
 
   const [activeTab, setActiveTab] = useState<
-    "Overview" | "Activity" | "Meetings" | "To-Dos" | "Event Logs"
+    "Overview" | "Activity" | "Meetings" | "To-Dos" | "AI Agent Recommendations"
   >("Overview");
   const [focusedEmail, setFocusedEmail] = useState<string | null>(null);
 
@@ -332,7 +359,6 @@ export function DealDetailView({ deal, onClose, onTryAdvanceStage }: Props) {
   const totalSmartCount = allSmart.length + updatedByAi.length;
 
   const dealTitle = selected.name.split(" —")[0];
-  const activeDeals = initialDeals;
 
   return (
     <div className="fixed inset-0 z-50 flex bg-background">
@@ -439,102 +465,8 @@ export function DealDetailView({ deal, onClose, onTryAdvanceStage }: Props) {
 
                 <div className="mt-5 space-y-3 border-t border-border pt-4 text-sm">
                   <MetaRow icon={Calendar} label="Close Date">
-                    <button
-                      onClick={() => setCloseDatePopoverOpen((v) => !v)}
-                      className="relative inline-flex items-center gap-1 text-right"
-                    >
-                      {!closeDateApproved && (
-                        <span className="inline-flex items-center gap-1 rounded bg-indigo-50 px-1.5 py-0.5">
-                          <Sparkles className="h-3 w-3 text-indigo-600" />
-                          <AlertTriangle className="h-3 w-3 text-warning" />
-                        </span>
-                      )}
-                      <span
-                        className={
-                          closeDateApproved
-                            ? "text-foreground"
-                            : "border-b-2 border-dotted border-warning pb-0.5 text-warning-foreground"
-                        }
-                      >
-                        {closeDateValue}
-                      </span>
-                      {!closeDateApproved && (
-                        <span className="ml-1 rounded bg-warning/15 px-1 py-0.5 text-[9px] font-semibold uppercase text-warning-foreground">
-                          Outdated
-                        </span>
-                      )}
-                    </button>
+                    <span>{closeDateValue}</span>
                   </MetaRow>
-                  {closeDatePopoverOpen && !closeDateApproved && (
-                    <div className="ml-6 rounded-lg border border-indigo-300 bg-indigo-50 p-3 text-xs shadow-sm">
-                      <div className="flex items-start gap-2">
-                        <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600" />
-                        <div className="flex-1">
-                          <p className="text-indigo-900">
-                            AI suggests updating to <strong>Feb 23, 2026</strong> — current value{" "}
-                            <span className="line-through">Jan 20, 2024</span> looks outdated (in
-                            the past).
-                          </p>
-                          <div className="mt-1 flex items-center gap-2 text-[10px]">
-                            <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-700">
-                              96% confidence
-                            </span>
-                            <button
-                              onClick={() => openSource("call-close")}
-                              className="inline-flex items-center gap-0.5 font-medium text-indigo-700 hover:underline"
-                            >
-                              <ExternalLink className="h-2.5 w-2.5" /> View source
-                            </button>
-                          </div>
-                          <div className="mt-2 flex items-center gap-2">
-                            <button
-                              onClick={acceptCloseDate}
-                              className="rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
-                            >
-                              Accept Change
-                            </button>
-                            <button
-                              onClick={() => toast.success("Thanks — marked helpful")}
-                              className="grid h-6 w-6 place-items-center rounded-md border border-border hover:bg-muted"
-                            >
-                              <ThumbsUp className="h-3 w-3" />
-                            </button>
-                            <button
-                              onClick={() => setShowFeedback(true)}
-                              className="grid h-6 w-6 place-items-center rounded-md border border-border hover:bg-muted"
-                            >
-                              <ThumbsDown className="h-3 w-3" />
-                            </button>
-                          </div>
-                          {showFeedback && (
-                            <div className="mt-2 space-y-1.5">
-                              <textarea
-                                value={feedback}
-                                onChange={(e) => setFeedback(e.target.value)}
-                                placeholder="What was wrong with this suggestion? Feedback trains future AI."
-                                className="w-full rounded-md border border-border bg-background p-2 text-[11px] focus:border-indigo-500 focus:outline-none"
-                                rows={2}
-                              />
-                              <div className="flex gap-1.5">
-                                <button
-                                  onClick={submitFeedback}
-                                  className="rounded-md bg-foreground px-2 py-1 text-[10px] font-semibold text-background"
-                                >
-                                  Submit feedback
-                                </button>
-                                <button
-                                  onClick={() => setShowFeedback(false)}
-                                  className="rounded-md border border-border px-2 py-1 text-[10px]"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )}
                   <MetaRow icon={DollarSign} label="Amount">
                     <span className="font-semibold">USD {selected.amount.toLocaleString()}</span>
                   </MetaRow>
@@ -587,12 +519,12 @@ export function DealDetailView({ deal, onClose, onTryAdvanceStage }: Props) {
           <section className="flex flex-col overflow-hidden border-l border-border bg-background">
             <div className="flex items-center justify-between border-b border-border px-6">
               <nav className="flex gap-6 text-sm">
-                {(["Overview", "Activity", "Meetings", "To-Dos", "Event Logs"] as const).map(
+                {(["Overview", "Activity", "Meetings", "To-Dos", "AI Agent Recommendations"] as const).map(
                   (t) => (
                     <button
                       key={t}
                       onClick={() => setActiveTab(t)}
-                      className={`h-11 border-b-2 ${activeTab === t ? "border-primary font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+                      className={`h-11 border-b-2 whitespace-nowrap ${activeTab === t ? "border-primary font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
                     >
                       {t}
                     </button>
@@ -620,7 +552,7 @@ export function DealDetailView({ deal, onClose, onTryAdvanceStage }: Props) {
                         <Sparkles className="h-4 w-4 text-indigo-600" />
                         <div className="flex-1 text-sm">
                           <span className="font-semibold text-foreground">
-                            {totalSmartCount} data update{totalSmartCount > 1 ? "s" : ""} found
+                            {allSmart.length} data found
                           </span>
                           <span className="ml-2 text-xs text-muted-foreground">
                             from recent activity
@@ -631,15 +563,17 @@ export function DealDetailView({ deal, onClose, onTryAdvanceStage }: Props) {
                             <AlertTriangle className="h-2.5 w-2.5" /> {criticalCount} critical
                           </span>
                         )}
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            acceptAllSmart();
-                          }}
-                          className="rounded-md border border-emerald-600 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
-                        >
-                          Accept all
-                        </button>
+                        {smartExpanded && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              acceptAllSmart();
+                            }}
+                            className="rounded-md border border-emerald-600 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
+                          >
+                            Accept all
+                          </button>
+                        )}
                         <ChevronDown
                           className={`h-4 w-4 text-muted-foreground transition-transform ${smartExpanded ? "rotate-180" : ""}`}
                         />
@@ -783,77 +717,84 @@ export function DealDetailView({ deal, onClose, onTryAdvanceStage }: Props) {
                 </div>
               )}
 
-              {activeTab === "Event Logs" && (
-                <div className="space-y-4">
-                  <h3 className="text-sm font-bold text-foreground">Event History Logs</h3>
-                  <div className="relative border-l border-slate-200 pl-4 ml-2 dark:border-slate-800 space-y-4 text-xs">
-                    <div className="relative">
-                      <div className="absolute -left-[21px] mt-1 h-2 w-2 rounded-full bg-slate-400 ring-4 ring-white dark:ring-slate-900" />
-                      <div className="font-semibold text-slate-900 dark:text-white">
-                        Updated Contact Job Title
-                      </div>
-                      <div className="text-slate-500 dark:text-slate-450 mt-0.5">
-                        Job Title updated from 'Director of Procurement' to 'Senior Director of
-                        Procurement'.
-                      </div>
-                      <div className="mt-1 flex items-center gap-2 text-[10px] text-slate-400">
-                        <span>Source: Customer Email Signature</span>
-                        <span className="h-2 w-px bg-slate-200" />
-                        <span className="text-emerald-700">Auto Updated</span>
-                      </div>
-                      <div className="text-[10px] text-slate-450 mt-1">9:01 AM</div>
-                    </div>
+              {activeTab === "AI Agent Recommendations" && (
+                <div className="space-y-4 text-left p-2">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-foreground">Active AE Recommendations</h3>
+                    <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded font-bold">
+                      Powered by MEDDPICC Opportunity Agent
+                    </span>
+                  </div>
 
-                    <div className="relative">
-                      <div className="absolute -left-[21px] mt-1 h-2 w-2 rounded-full bg-slate-400 ring-4 ring-white dark:ring-slate-900" />
-                      <div className="font-semibold text-slate-900 dark:text-white">
-                        Updated Last Activity
+                  <div className="space-y-4">
+                    {/* Single Recommendation Card: Suggested Next Steps */}
+                    <div className="rounded-xl border border-border bg-card p-5 shadow-sm space-y-4">
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <span className="rounded-lg bg-indigo-50 dark:bg-indigo-950/50 p-2 text-indigo-600 dark:text-indigo-400 border border-indigo-150">
+                            <Sparkles className="h-4.5 w-4.5" />
+                          </span>
+                          <div>
+                            <h4 className="text-sm font-extrabold text-foreground">Suggested Next Steps</h4>
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                              Suggestion: <span className="font-semibold text-foreground">Legal review of redlines with Sarah on Aug 5</span>
+                            </p>
+                          </div>
+                        </div>
+                        <span className="rounded-full bg-emerald-50 dark:bg-emerald-950/30 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/30">
+                          88%
+                        </span>
                       </div>
-                      <div className="text-slate-500 dark:text-slate-450 mt-0.5">
-                        Last Activity updated to 'Today – Customer Discovery Meeting'.
-                      </div>
-                      <div className="mt-1 flex items-center gap-2 text-[10px] text-slate-400">
-                        <span>Source: Calendar + Meeting</span>
-                        <span className="h-2 w-px bg-slate-200" />
-                        <span className="text-emerald-700">Auto Updated</span>
-                      </div>
-                      <div className="text-[10px] text-slate-455 mt-1">9:01 AM</div>
-                    </div>
 
-                    <div className="relative">
-                      <div className="absolute -left-[21px] mt-1 h-2 w-2 rounded-full bg-indigo-600 ring-4 ring-white dark:ring-slate-900" />
-                      <div className="font-semibold text-slate-900 dark:text-white">
-                        Suggested Close Date
+                      <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-lg border border-border flex items-center justify-between text-xs">
+                        <div className="space-y-0.5">
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Suggested Field Update</span>
+                          <span className="font-semibold text-indigo-700 dark:text-indigo-400">Legal review of redlines with Sarah on Aug 5</span>
+                        </div>
+                        <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded font-mono">
+                          Opportunity.NextSteps
+                        </span>
                       </div>
-                      <div className="text-slate-500 dark:text-slate-450 mt-0.5">
-                        Close date suggested to change from July 31 to August 15.
-                      </div>
-                      <div className="mt-1 flex items-center gap-2 text-[10px] text-slate-450">
-                        <span>Confidence: 95%</span>
-                        <span className="h-2 w-px bg-slate-200" />
-                        <span>Evidence: Meeting Transcript</span>
-                      </div>
-                      <div className="text-[10px] text-slate-450 mt-1">9:02 AM</div>
-                    </div>
 
-                    <div className="relative">
-                      <div className="absolute -left-[21px] mt-1 h-2 w-2 rounded-full bg-indigo-600 ring-4 ring-white dark:ring-slate-900" />
-                      <div className="font-semibold text-slate-900 dark:text-white">
-                        Approved Close Date
-                      </div>
-                      <div className="text-slate-500 dark:text-slate-450 mt-0.5">
-                        Kevin approved close date suggestion 'August 15'.
-                      </div>
-                      <div className="text-[10px] text-slate-450 mt-1">9:03 AM</div>
-                    </div>
+                      <div className="flex items-center justify-between pt-3 border-t border-border">
+                        <button
+                          onClick={() => openSource("email-legal")}
+                          className="text-xs text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 font-semibold flex items-center gap-1 hover:underline cursor-pointer"
+                        >
+                          <Mail className="h-3.5 w-3.5" />
+                          <span>View email</span>
+                        </button>
 
-                    <div className="relative">
-                      <div className="absolute -left-[21px] mt-1 h-2 w-2 rounded-full bg-emerald-600 ring-4 ring-white dark:ring-slate-900" />
-                      <div className="font-semibold text-slate-900 dark:text-white">
-                        CRM Updated
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => {
+                              setFields((prev) => ({
+                                ...prev,
+                                next_steps: {
+                                  ...prev.next_steps,
+                                  value: "Legal review of redlines with Sarah on Aug 5",
+                                },
+                              }));
+                              toast.success("Accepted next steps recommendation!");
+                            }}
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs px-4 py-1.5 rounded-lg transition shadow-2xs cursor-pointer"
+                          >
+                            Accept
+                          </button>
+                          <button
+                            onClick={() => toast.info("Suggestion dismissed")}
+                            className="bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs px-3.5 py-1.5 rounded-lg border border-slate-250 dark:border-slate-700 transition cursor-pointer"
+                          >
+                            Dismiss
+                          </button>
+                          <button
+                            onClick={() => toast.info("Editing suggestion...")}
+                            className="bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs px-3.5 py-1.5 rounded-lg border border-slate-250 dark:border-slate-700 transition cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                        </div>
                       </div>
-                      <div className="text-slate-550 mt-0.5">Audit Trail Recorded</div>
-                      <div className="text-[10px] text-slate-450 mt-1">9:03 AM</div>
                     </div>
                   </div>
                 </div>
@@ -1069,9 +1010,127 @@ function FieldRow({
   const isEmpty = !field.value;
   const hasAI = !!field.aiSuggestion && isEmpty;
 
+  const [showHistory, setShowHistory] = useState(false);
+
+  // Generate mock history timeline
+  const getFieldHistory = (label: string) => {
+    switch (label) {
+      case "Close Date":
+        return [
+          { time: "Just now", type: "Agent Suggestion", desc: "Economic buyer agreed target signature date (Sept 30)." },
+          { time: "Today, 10:30 AM", type: "Human Edit", desc: "AE updated Close Date to June 30." },
+          { time: "2 days ago", type: "Rule Triggered", desc: "Agent flagged Close Date discrepancy (June 30 vs Sept 30)." }
+        ];
+      case "Deal Amount":
+      case "Amount":
+        return [
+          { time: "Today, 09:12 AM", type: "Agent Checked", desc: "Opportunity progression agent verified target budget alignment." },
+          { time: "Yesterday", type: "Human Edit", desc: "Budget updated by customer finance response ($250k)." }
+        ];
+      case "Economic Buyer":
+        return [
+          { time: "Today, 11:00 AM", type: "Agent Suggestion", desc: "Gong call transcript analysis verified Gavin Belson as economic buyer." },
+          { time: "2 days ago", type: "Rule Triggered", desc: "Flagged as 'Missing' by Economic Buyer validation rule." }
+        ];
+      case "Decision Maker":
+        return [
+          { time: "Jul 23, 2026 10:15 AM", type: "Kevin Approved", desc: "Kevin approved AI suggestion for Primary Decision Maker." },
+          { time: "Jul 23, 2026 10:14 AM", type: "AI Suggested", desc: "AI suggested Todd Tolmac (CEO) from Email activity." }
+        ];
+      case "Competitor":
+        return [
+          { time: "2 days ago", type: "Agent Suggestion", desc: "HubSpot competitor detected from call review." }
+        ];
+      default:
+        return [
+          { time: "Just now", type: "System Audit", desc: "Checked by RevOps consistency rules." },
+          { time: "3 days ago", type: "Human Edit", desc: "Value initialized by AE." }
+        ];
+    }
+  };
+
+  const historyEvents = getFieldHistory(field.label);
+  const isDecisionMaker = field.label === "Decision Maker";
+
   return (
-    <div className="grid grid-cols-[140px_1fr] items-start gap-4 py-2.5">
-      <div className="text-sm text-muted-foreground">{field.label}</div>
+    <div className="grid grid-cols-[140px_1fr] items-start gap-4 py-2.5 relative">
+      <div className="text-sm text-muted-foreground flex items-center gap-1.5 group select-none relative">
+        <span>{field.label}</span>
+        
+        {/* Only render AI icon for Decision Maker */}
+        {isDecisionMaker && (
+          <div className="group/tooltip relative flex items-center">
+            <button
+              type="button"
+              onClick={() => setShowHistory(!showHistory)}
+              className="text-indigo-600 hover:text-indigo-800 transition p-0.5 rounded hover:bg-indigo-50 cursor-pointer flex items-center justify-center shrink-0"
+              title="Show field audit history"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-indigo-600 animate-pulse" />
+            </button>
+
+            {/* Hover Tooltip showing History */}
+            <div className="pointer-events-none absolute left-0 bottom-full mb-2 w-72 rounded-xl border border-slate-200 bg-slate-900 p-3.5 text-[11px] text-white opacity-0 shadow-2xl transition-all duration-200 group-hover/tooltip:opacity-100 z-50 group-hover/tooltip:pointer-events-auto">
+              <div className="font-bold text-indigo-300 border-b border-slate-700/80 pb-1.5 mb-2.5 flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <History className="h-3.5 w-3.5 text-indigo-400" />
+                  <span>History</span>
+                </span>
+                <span className="text-[10px] text-slate-400 font-normal">Audit Log</span>
+              </div>
+              <div className="space-y-2 text-slate-300">
+                <div className="flex items-start gap-1.5">
+                  <span className="text-indigo-400 font-bold">•</span>
+                  <div>
+                    <span className="font-bold text-white">AI suggested Todd</span> — <span className="text-slate-400">Email activity (Jul 23, 10:14 AM)</span>
+                  </div>
+                </div>
+                <div className="flex items-start gap-1.5">
+                  <span className="text-emerald-400 font-bold">•</span>
+                  <div>
+                    <span className="font-bold text-white">Kevin approved</span> — <span className="text-slate-400">Jul 23, 10:15 AM</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showHistory && (
+          <div className="absolute left-0 top-8 z-50 w-72 rounded-xl border border-slate-200 bg-white p-4 shadow-xl text-slate-800 text-left animate-fade-in space-y-3 font-sans">
+            <div className="flex items-center justify-between border-b border-slate-150 pb-2">
+              <span className="text-xs font-bold text-slate-900 flex items-center gap-1">
+                <History className="h-3.5 w-3.5 text-indigo-600" />
+                <span>{field.label} Audit History</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowHistory(false)}
+                className="text-slate-400 hover:text-slate-600 text-xs font-black"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="space-y-3 max-h-48 overflow-y-auto pr-1">
+              {historyEvents.map((evt, idx) => (
+                <div key={idx} className="relative pl-3 border-l border-slate-200">
+                  <div className="absolute -left-[4.5px] top-1.5 h-2 w-2 rounded-full bg-indigo-500 ring-2 ring-white" />
+                  <div className="flex items-center justify-between text-[9px] font-bold text-slate-400">
+                    <span>{evt.type}</span>
+                    <span>{evt.time}</span>
+                  </div>
+                  <p className="text-[10.5px] text-slate-650 leading-relaxed font-semibold mt-0.5">
+                    {evt.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div className="text-[9px] text-slate-400 text-right pt-1 border-t border-slate-100">
+              Verified by AI Governance rules
+            </div>
+          </div>
+        )}
+      </div>
       <div className="text-sm">
         {hasAI ? (
           <div className="rounded-lg border border-dashed border-indigo-400 bg-indigo-50/80 p-2.5">

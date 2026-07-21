@@ -113,12 +113,23 @@ interface AgentItem {
 interface PolicyItem {
   id: string;
   policyName: string;
-  ownedBy: string;
-  agent: string;
-  mode: string;
-  lastTriggered: string;
-  successRate: number;
+  targetObject?: string;
+  targetField?: string;
+  evaluationEngine?: "Agentic" | "Deterministic";
   status: "Enabled" | "Disabled" | "Needs Review";
+  totalEnrolled?: number;
+  activeEnrolled?: number;
+  updatedBy?: string;
+  updatedAt?: string;
+  ownedBy?: string;
+  agent?: string;
+  mode?: string;
+  lastTriggered?: string;
+  successRate?: number;
+  intelligentField?: string;
+  targetScope?: string;
+  dataSources?: string[];
+  runTrigger?: string;
 }
 
 interface RecommendedPolicy {
@@ -143,105 +154,155 @@ interface AuditEvent {
 
 interface EventLog {
   id: string;
-  timestamp: string;
-  actionType:
-    "AI Auto-Filled" | "Admin Approved" | "Human Rejected" | "Manual Update" | "Agent Nudge";
-  actor: "AI Agent" | "Admin" | "Human";
-  dealName: string;
+  updateType: "Create" | "Update" | "Delete";
+  objectName: string;
   field: string;
   before: string;
   after: string;
-  rationale: string;
+  actorType: "Agent Suggested, Human Approved" | "Human" | "Agent Auto-Updated";
+  actorName: string;
+  ruleId: string;
+  issueId: string;
+  timestamp: string;
+  source: string;
+  dealName: string;
 }
 
 const initialEventLogs: EventLog[] = [
   {
+    id: "evt-pendo-dm",
+    updateType: "Update",
+    objectName: "Opportunity",
+    field: "Decision Maker",
+    before: "--",
+    after: "Todd Tolmac",
+    actorType: "Agent Suggested, Human Approved",
+    actorName: "Kevin Chen",
+    ruleId: "rule-decision-maker-req",
+    issueId: "iss-pendo-decision-maker",
+    timestamp: "Just now",
+    source: "Email activity (Jul 23, 10:14 AM)",
+    dealName: "Pendo — Enterprise Renewal",
+  },
+  {
     id: "evt-1",
-    timestamp: "Today, 09:45 AM",
-    actionType: "AI Auto-Filled",
-    actor: "AI Agent",
-    dealName: "Globex Corp",
+    updateType: "Update",
+    objectName: "Opportunity",
     field: "Stage",
     before: "Discovery",
     after: "Proposal",
-    rationale: "📄 NDA signed via DocuSign",
+    actorType: "Agent Auto-Updated",
+    actorName: "Opportunity Progression Agent",
+    ruleId: "rule-auto-stage-progression",
+    issueId: "iss-stage-mismatch",
+    timestamp: "Today, 09:45 AM",
+    source: "DocuSign NDA Signed Event",
+    dealName: "Globex Corp",
   },
   {
     id: "evt-2",
-    timestamp: "Today, 08:30 AM",
-    actionType: "Admin Approved",
-    actor: "Admin",
-    dealName: "Acme Expansion",
+    updateType: "Update",
+    objectName: "Opportunity",
     field: "Close Date",
     before: "June 30",
     after: "Sept 30",
-    rationale: "📄 Email: 'Budget moved to Q3'",
+    actorType: "Agent Suggested, Human Approved",
+    actorName: "Kevin Chen",
+    ruleId: "rule-close-date-drift",
+    issueId: "iss-verizon-close-date",
+    timestamp: "Today, 08:30 AM",
+    source: "Customer Email",
+    dealName: "Acme Expansion",
   },
   {
     id: "evt-3",
-    timestamp: "Yesterday, 04:15 PM",
-    actionType: "Human Rejected",
-    actor: "Human",
-    dealName: "Atlas Software",
+    updateType: "Update",
+    objectName: "Opportunity",
     field: "Competitor",
     before: "--",
     after: "HubSpot",
-    rationale: "🗣️ Call Transcript review",
+    actorType: "Human",
+    actorName: "Pepper Potts",
+    ruleId: "rule-competitor-update",
+    issueId: "iss-missing-competitor",
+    timestamp: "Yesterday, 04:15 PM",
+    source: "Call Transcript review",
+    dealName: "Atlas Software",
   },
   {
     id: "evt-4",
-    timestamp: "Yesterday, 02:00 PM",
-    actionType: "Manual Update",
-    actor: "Human",
-    dealName: "TechCorp",
+    updateType: "Update",
+    objectName: "Opportunity",
     field: "Next Step",
     before: "TBD",
     after: "Schedule Demo",
-    rationale: "Updated manually by AE",
+    actorType: "Human",
+    actorName: "AE User",
+    ruleId: "manual-update",
+    issueId: "none",
+    timestamp: "Yesterday, 02:00 PM",
+    source: "Salesforce UI",
+    dealName: "TechCorp",
   },
   {
     id: "evt-5",
-    timestamp: "Yesterday, 11:00 AM",
-    actionType: "Agent Nudge",
-    actor: "AI Agent",
-    dealName: "Stark Industries",
+    updateType: "Update",
+    objectName: "Opportunity",
     field: "Economic Buyer",
     before: "Missing",
     after: "Nudged",
-    rationale: "Triggered by Proposal Stage entry",
+    actorType: "Agent Auto-Updated",
+    actorName: "Economic Buyer Validation Agent",
+    ruleId: "rule-eb-missing-nudge",
+    issueId: "iss-eb-missing",
+    timestamp: "Yesterday, 11:00 AM",
+    source: "Meeting Transcript",
+    dealName: "Stark Industries",
   },
   {
     id: "evt-6",
-    timestamp: "2 days ago",
-    actionType: "AI Auto-Filled",
-    actor: "AI Agent",
-    dealName: "Initech Opportunity",
+    updateType: "Update",
+    objectName: "Opportunity",
     field: "Champion",
     before: "None",
     after: "Peter Gibbons",
-    rationale: "✉️ Gmail match on 'decision criteria' thread",
+    actorType: "Agent Auto-Updated",
+    actorName: "Champion Tracker Agent",
+    ruleId: "rule-champion-match",
+    issueId: "iss-champion-missing",
+    timestamp: "2 days ago",
+    source: "Gmail Email Body Match",
+    dealName: "Initech Opportunity",
   },
   {
     id: "evt-7",
-    timestamp: "3 days ago",
-    actionType: "Admin Approved",
-    actor: "Admin",
-    dealName: "Hooli CRM",
+    updateType: "Update",
+    objectName: "Opportunity",
     field: "Economic Buyer",
     before: "Unknown",
     after: "Gavin Belson",
-    rationale: "📞 Calendar invite analysis",
+    actorType: "Agent Suggested, Human Approved",
+    actorName: "Kevin Chen",
+    ruleId: "rule-eb-enrichment",
+    issueId: "iss-eb-blank",
+    timestamp: "3 days ago",
+    source: "Calendar Invite",
+    dealName: "Hooli CRM",
   },
   {
     id: "evt-8",
-    timestamp: "3 days ago",
-    actionType: "Manual Update",
-    actor: "Human",
-    dealName: "Wayne Enterprises",
+    updateType: "Update",
+    objectName: "Opportunity",
     field: "Close Date",
     before: "Dec 31",
     after: "Nov 15",
-    rationale: "Manual AE correction",
+    actorType: "Human",
+    actorName: "AE User",
+    ruleId: "manual-update",
+    issueId: "none",
+    timestamp: "3 days ago",
+    source: "Salesforce UI",
+    dealName: "Wayne Enterprises",
   },
 ];
 
@@ -505,9 +566,11 @@ const breakingViewData: Record<"ae" | "stage" | "type", BreakingItem[]> = {
 export function DataQualityCenter({
   initialTab = "overview",
   hideHeader = false,
+  showOnlyDataHealth = false,
 }: {
   initialTab?: "overview" | "policies" | "reports" | "event-logs";
   hideHeader?: boolean;
+  showOnlyDataHealth?: boolean;
 }) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<"overview" | "policies" | "reports" | "event-logs">(
@@ -610,16 +673,33 @@ export function DataQualityCenter({
   const [agentPrompt, setAgentPrompt] = useState(
     "Review recent meeting/call transcripts, and emails to identify the anticipated contract signature date. Ignore generic timelines; look for specific month/day commitments.",
   );
-  const [scopeType, setScopeType] = useState<"workspace" | "team" | "deal-type">("team");
+  const [scopeType, setScopeType] = useState<"workspace" | "team" | "dealType">("team");
   const [scopeTarget, setScopeTarget] = useState("East Sales Team");
   const [agentAutonomy, setAgentAutonomy] = useState("hybrid");
   const [updateFrequency, setUpdateFrequency] = useState("Daily");
+
+  const [isIntelligentField, setIsIntelligentField] = useState(true);
+  const [selectedSources, setSelectedSources] = useState<string[]>(["Call transcripts", "Emails"]);
+  const [agentRunFrequency, setAgentRunFrequency] = useState<"TIME_BASED" | "MANUAL_RUN" | "EVENT_BASED">("EVENT_BASED");
+  const [ruleEnforcement, setRuleEnforcement] = useState<"HARD_RULE" | "SOFT_RULE">("SOFT_RULE");
+  const [agentAutonomyType, setAgentAutonomyType] = useState<"HYBRID" | "SUGGEST_ONLY" | "AUTOUPDATE_ALWAYS">("HYBRID");
+  const [eventRules, setEventRules] = useState<Array<{ field: string; operator: string; value: string }>>([
+    { field: "Stage", operator: "changes to", value: "Negotiation" }
+  ]);
+
+  const addRuleCondition = () => {
+    setEventRules(prev => [...prev, { field: "Primary Decision Maker", operator: "is empty", value: "" }]);
+  };
+  const removeRuleCondition = (index: number) => {
+    setEventRules(prev => prev.filter((_, i) => i !== index));
+  };
 
   // Reports Tab States
   const [forecastReportState, setForecastReportState] = useState<"idle" | "running" | "ready">(
     "idle",
   );
   const [isCopilotDrawerOpen, setIsCopilotDrawerOpen] = useState(false);
+  const [copilotChatState, setCopilotChatState] = useState<"greet" | "explain" | "prioritize" | "fix">("greet");
   const [copilotViewMode, setCopilotViewMode] = useState<"modal" | "panel">("modal");
   const [copilotStep, setCopilotStep] = useState<number>(0);
   const [copilotActionStatus, setCopilotActionStatus] = useState<"idle" | "processing" | "success">(
@@ -667,6 +747,24 @@ export function DataQualityCenter({
   const [copilotEnforcementLevel, setCopilotEnforcementLevel] = useState("soft-rule");
   const [policyTriggerType, setPolicyTriggerType] = useState<"time" | "event">("time");
 
+  const [verizonProposedDate, setVerizonProposedDate] = useState("Sept 30, 2026");
+  const [isVerizonEditing, setIsVerizonEditing] = useState(false);
+  const [verizonEditValue, setVerizonEditValue] = useState("Sept 30, 2026");
+
+  const [globexProposedSteps, setGlobexProposedSteps] = useState("Send technical trial agreement");
+  const [isGlobexEditing, setIsGlobexEditing] = useState(false);
+  const [globexEditValue, setGlobexEditValue] = useState("Send technical trial agreement");
+
+  const [verizonCurrentDate, setVerizonCurrentDate] = useState("June 30, 2026");
+  const [isVerizonCurrentEditing, setIsVerizonCurrentEditing] = useState(false);
+  const [verizonCurrentEditValue, setVerizonCurrentEditValue] = useState("June 30, 2026");
+
+  const [globexCurrentSteps, setGlobexCurrentSteps] = useState("[Blank]");
+  const [isGlobexCurrentEditing, setIsGlobexCurrentEditing] = useState(false);
+  const [globexCurrentEditValue, setGlobexCurrentEditValue] = useState("[Blank]");
+
+  const [eventLogs, setEventLogs] = useState<EventLog[]>(initialEventLogs);
+
 
   const toggleRowExpand = (rowId: string) => {
     setExpandedTableRows((prev) =>
@@ -682,6 +780,25 @@ export function DataQualityCenter({
 
   // AI Policy Creation Flow State
   const [isPolicyDrawerOpen, setIsPolicyDrawerOpen] = useState(false);
+  const [policyEnabled, setPolicyEnabled] = useState(true);
+  const [evaluationEngine, setEvaluationEngine] = useState<"deterministic" | "agentic">("agentic");
+  const [policySeverity, setPolicySeverity] = useState<"Critical" | "High" | "Medium" | "Low">("High");
+  const [policyEnforcementLevel, setPolicyEnforcementLevel] = useState<"soft" | "hard">("soft");
+  const [policyAgentAutonomy, setPolicyAgentAutonomy] = useState<"suggest_only" | "hybrid">("hybrid");
+  const [policyTargetObject, setPolicyTargetObject] = useState("Opportunity");
+  const [policyTargetField, setPolicyTargetField] = useState("Decision Maker");
+  const [policyIsMandatory, setPolicyIsMandatory] = useState(true);
+  const [policyTriggerCondition, setPolicyTriggerCondition] = useState("When Deal Stage changes to Proposal Sent");
+  const [policySources, setPolicySources] = useState({
+    emails: true,
+    meetingTranscripts: true,
+    callTranscripts: true,
+    webResearch: false,
+  });
+  const [policyScopeFilters, setPolicyScopeFilters] = useState([
+    { field: "Team", operator: "is", value: "Enterprise" },
+    { field: "Deal Type", operator: "is", value: "New Business" },
+  ]);
   const [policyDrawerStep, setPolicyDrawerStep] = useState<number>(1);
   const [isGeneratingPolicy, setIsGeneratingPolicy] = useState(false);
   const [creationMethod, setCreationMethod] = useState<"manual" | "ai">("manual");
@@ -697,7 +814,7 @@ export function DataQualityCenter({
   const [policyForm, setPolicyForm] = useState({
     prompt: "",
     policyName: "",
-    scopeObject: "Opportunity",
+    scopeObject: "Deal",
     scopePipeline: "All",
     scopeTransition: "Proposal → Negotiation",
     detectionLogic: "",
@@ -1189,44 +1306,109 @@ export function DataQualityCenter({
 
   const [policies, setPolicies] = useState<PolicyItem[]>([
     {
-      id: "pol-1",
-      policyName: "Opportunity Progression Policy",
+      id: "pol-0",
+      policyName: "Decision Maker Required",
+      targetObject: "Opportunity",
+      targetField: "Primary Decision Maker",
+      evaluationEngine: "Agentic",
+      status: "Enabled",
+      totalEnrolled: 184,
+      activeEnrolled: 142,
+      updatedBy: "Susmitha Damarla",
+      updatedAt: "Jul 21, 2026",
       ownedBy: "Kevin Chen",
       agent: "Opportunity Progression Agent",
-      mode: "Auto Fix (>95%)",
+      mode: "Hybrid Suggested",
+      lastTriggered: "Just now",
+      successRate: 98,
+      intelligentField: "Primary Decision Maker",
+      targetScope: "East Sales Team",
+      dataSources: ["Call transcripts", "Emails"],
+      runTrigger: "Event-Based (Soft Rule)",
+    },
+    {
+      id: "pol-1",
+      policyName: "Opportunity Progression Policy",
+      targetObject: "Opportunity",
+      targetField: "Stage",
+      evaluationEngine: "Agentic",
+      status: "Enabled",
+      totalEnrolled: 210,
+      activeEnrolled: 188,
+      updatedBy: "Kevin Chen",
+      updatedAt: "Jul 20, 2026",
+      ownedBy: "Kevin Chen",
+      agent: "Opportunity Progression Agent",
+      mode: "Auto Fix (>96%)",
       lastTriggered: "2 mins ago",
       successRate: 96,
-      status: "Enabled",
+      intelligentField: "Stage",
+      targetScope: "East Sales Team",
+      dataSources: ["Call transcripts", "Emails"],
+      runTrigger: "Event-Based (Hard Rule)",
     },
     {
       id: "pol-2",
       policyName: "Duplicate Resolution",
+      targetObject: "Account",
+      targetField: "Champion",
+      evaluationEngine: "Deterministic",
+      status: "Enabled",
+      totalEnrolled: 95,
+      activeEnrolled: 76,
+      updatedBy: "Alex Anderson",
+      updatedAt: "Jul 19, 2026",
       ownedBy: "RevOps System",
       agent: "Duplicate Detection Agent",
       mode: "Approval Required",
       lastTriggered: "5 mins ago",
       successRate: 98,
-      status: "Enabled",
+      intelligentField: "Champion",
+      targetScope: "Mid-Market Accounts",
+      dataSources: ["Emails"],
+      runTrigger: "Time-Based (Daily)",
     },
     {
       id: "pol-3",
       policyName: "Meeting Intelligence",
+      targetObject: "Opportunity",
+      targetField: "Close Date",
+      evaluationEngine: "Agentic",
+      status: "Enabled",
+      totalEnrolled: 142,
+      activeEnrolled: 118,
+      updatedBy: "Mary Bell",
+      updatedAt: "Jul 18, 2026",
       ownedBy: "Kevin Chen",
       agent: "Meeting Intelligence Agent",
       mode: "Recommend Only",
       lastTriggered: "12 mins ago",
       successRate: 94,
-      status: "Enabled",
+      intelligentField: "Close Date",
+      targetScope: "West Sales Team",
+      dataSources: ["Call transcripts", "Meeting transcripts"],
+      runTrigger: "Time-Based (Weekly)",
     },
     {
       id: "pol-4",
       policyName: "Forecast Consistency",
+      targetObject: "Opportunity",
+      targetField: "Economic Buyer",
+      evaluationEngine: "Agentic",
+      status: "Needs Review",
+      totalEnrolled: 160,
+      activeEnrolled: 130,
+      updatedBy: "AI Auto-Agent",
+      updatedAt: "Jul 15, 2026",
       ownedBy: "Sales Manager Group",
       agent: "Forecast Consistency Agent",
       mode: "Manual Review",
       lastTriggered: "1 hour ago",
       successRate: 91,
-      status: "Needs Review",
+      intelligentField: "Economic Buyer",
+      targetScope: "Global Enterprises",
+      dataSources: ["Call transcripts", "Emails", "Web research"],
+      runTrigger: "Event-Based (Soft Rule)",
     },
   ]);
 
@@ -1287,8 +1469,9 @@ export function DataQualityCenter({
 
   const openCreatePolicyDrawer = () => {
     setPolicyForm({
-      prompt: "",
-      policyName: "",
+      prompt:
+        "Analyze recent call transcripts and email threads associated with this Opportunity to determine if a primary Decision Maker has been explicitly identified and their role confirmed.",
+      policyName: "Decision Maker Required",
       scopeObject: "Opportunity",
       scopePipeline: "All",
       scopeTransition: "Proposal → Negotiation",
@@ -1308,101 +1491,32 @@ export function DataQualityCenter({
           name: "Primary Decision Maker",
           enabled: true,
           prompt:
-            "Identify the Primary Decision Maker based on customer conversations. Ignore internal employees and influencers.",
-        },
-        {
-          name: "Champion",
-          enabled: false,
-          prompt: "Locate the Champion who actively sells on our behalf internally.",
-        },
-        {
-          name: "Competitor",
-          enabled: false,
-          prompt: "Extract competitors mentioned or being evaluated by the customer.",
-        },
-        {
-          name: "Close Date",
-          enabled: false,
-          prompt: "Infer target close date from mutual plan milestones and verbal agreements.",
-        },
-        {
-          name: "Next Step",
-          enabled: false,
-          prompt: "Capture next actions, ownership, and committed dates discussed.",
-        },
-        {
-          name: "Economic Buyer",
-          enabled: false,
-          prompt: "Identify the individual with budget authority and signing power.",
-        },
-        {
-          name: "Mutual Action Plan",
-          enabled: false,
-          prompt: "Extract mutual milestones, dates, and buyer commitments.",
-        },
-        {
-          name: "Procurement Contact",
-          enabled: false,
-          prompt: "Locate procurement/legal team member contacts and roles.",
+            "Analyze recent call transcripts and email threads associated with this Opportunity to determine if a primary Decision Maker has been explicitly identified and their role confirmed.",
         },
       ],
-      estimatedImpact:
-        "Applies to 164 opportunities • Expected forecast improvement: 8% • Estimated auto-filled records: 132",
-      conjunction: "AND",
-      visualRules: [
-        { field: "Stage", operator: "changes to", value: "Negotiation" },
-        { field: "Primary Decision Maker", operator: "is empty", value: "" },
-      ],
-      sourcesConfig: {
-        crm: {
-          priority: "Primary",
-          lookback: 30,
-          activityTypes: ["Audit logs", "Field updates"],
-          inclusionRules: "Include all production records",
-        },
-        transcripts: {
-          priority: "Primary",
-          lookback: 60,
-          activityTypes: ["Chorus/Gong", "Zoom transcripts"],
-          inclusionRules: "Exclude internal syncs",
-        },
-        emails: {
-          priority: "Secondary",
-          lookback: 60,
-          activityTypes: ["Inbound", "Outbound"],
-          inclusionRules: "Exclude internal domains",
-        },
-        calendar: {
-          priority: "Secondary",
-          lookback: 30,
-          activityTypes: ["Invites", "Organizer notes"],
-          inclusionRules: "Include customer attendees",
-        },
-        salesloft: {
-          priority: "Tertiary",
-          lookback: 30,
-          activityTypes: ["Tasks", "Cadence logs"],
-          inclusionRules: "Include customer replies",
-        },
-      },
-      exceptions: {
-        enterpriseOver1M: true,
-        strategicAccounts: false,
-        renewals: false,
-        specificTeams: "",
-      },
-      governance: {
-        owner: "Kevin Chen",
-        reviewFrequency: "Monthly",
-        recipients: "revops-alerts@salesloft.com",
-        expirationDate: "2026-12-31",
-        auditLoggingEnabled: true,
-      },
     });
-    setCreationMethod("manual");
-    setPolicyDrawerStep(1);
+    setPolicyEnabled(true);
+    setEvaluationEngine("agentic");
+    setPolicySeverity("High");
+    setPolicyEnforcementLevel("soft");
+    setPolicyAgentAutonomy("hybrid");
+    setPolicyTargetObject("Opportunity");
+    setPolicyTargetField("Decision Maker");
+    setPolicyIsMandatory(true);
+    setPolicyTriggerCondition("When Deal Stage changes to Proposal Sent");
+    setPolicySources({
+      emails: true,
+      meetingTranscripts: true,
+      callTranscripts: true,
+      webResearch: false,
+    });
+    setPolicyScopeFilters([
+      { field: "Team", operator: "is", value: "Enterprise" },
+      { field: "Deal Type", operator: "is", value: "New Business" },
+    ]);
     setIsPolicyDrawerOpen(true);
   };
+
 
   const openAcceptPolicyDrawer = (rec: RecommendedPolicy) => {
     setPolicyForm({
@@ -1674,20 +1788,36 @@ export function DataQualityCenter({
   };
 
   const handleSavePolicy = (enableImmediately = false) => {
+    const selectedFieldObj = policyForm.intelligentFields.find(f => f.enabled);
+    const selectedFieldName = selectedFieldObj ? selectedFieldObj.name : "Close Date";
+
+    const autonomyModeStr =
+      agentAutonomyType === "HYBRID"
+        ? "Hybrid Suggested"
+        : agentAutonomyType === "SUGGEST_ONLY"
+          ? "Suggest Only"
+          : "Auto-Update Always";
+
+    const triggerModeStr =
+      agentRunFrequency === "TIME_BASED"
+        ? `Time-Based (${updateFrequency})`
+        : agentRunFrequency === "MANUAL_RUN"
+          ? "Manual Run"
+          : `Event-Based (${ruleEnforcement === "HARD_RULE" ? "Hard Rule" : "Soft Rule"})`;
+
     const newPolicy: PolicyItem = {
       id: `pol-${Date.now()}`,
       policyName: policyForm.policyName || "Custom AI Governance Rule",
       ownedBy: "Kevin Chen",
       agent: "Opportunity Progression Agent",
-      mode:
-        policyForm.autonomyLevel === "Fully Autonomous"
-          ? `Auto Fix (>${policyForm.confidenceThreshold}%)`
-          : policyForm.autonomyLevel === "Approval Required"
-            ? "Approval Required"
-            : "Recommend Only",
+      mode: autonomyModeStr,
       lastTriggered: "Just created",
-      successRate: policyForm.confidenceThreshold,
+      successRate: 98,
       status: enableImmediately ? "Enabled" : "Disabled",
+      intelligentField: selectedFieldName,
+      targetScope: scopeTarget,
+      dataSources: isIntelligentField ? selectedSources : [],
+      runTrigger: triggerModeStr,
     };
 
     setPolicies((prev) => [newPolicy, ...prev]);
@@ -1958,7 +2088,7 @@ export function DataQualityCenter({
       )}
 
       {/* Sub Header / Tabs & Filters Row */}
-      {!hideHeader && (
+      {!hideHeader && !showOnlyDataHealth && (
         <div className="border-b border-slate-200 bg-white px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-xs">
           {/* Navigation tabs with modern segmented control design */}
           <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200/80 gap-1.5 shadow-xs">
@@ -2013,61 +2143,63 @@ export function DataQualityCenter({
         </div>
       )}
 
-      {activeTab === "overview" && (
-        <div className="p-6 max-w-7xl mx-auto w-full space-y-6 animate-fade-in">
+      {(activeTab === "overview" || showOnlyDataHealth) && (
+        <div className={`space-y-6 animate-fade-in ${showOnlyDataHealth ? "p-2 max-w-full" : "p-6 max-w-7xl mx-auto w-full"}`}>
           {/* Section 1 - AI Command Center (Hero) */}
-          <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 via-slate-850 to-slate-950 py-5 px-6 text-white shadow-md">
-            <div className="absolute right-0 top-0 -mr-16 -mt-16 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-            <div className="absolute left-1/3 bottom-0 -mb-20 h-48 w-48 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
+          {!showOnlyDataHealth && (
+            <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 via-slate-850 to-slate-950 py-5 px-6 text-white shadow-md">
+              <div className="absolute right-0 top-0 -mr-16 -mt-16 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
+              <div className="absolute left-1/3 bottom-0 -mb-20 h-48 w-48 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
 
-            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-              <div className="space-y-1.5 text-left">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-medium text-emerald-400 border border-emerald-500/30">
-                    <Bot className="h-3 w-3" /> Autonomous Monitoring Active
-                  </span>
-                </div>
-                <h2 className="text-xl font-bold tracking-tight">
-                  Hello Kevin, you have 45 data quality issues requiring attention today.
-                </h2>
-                <p className="text-xs text-slate-400 max-w-xl flex items-center gap-2 flex-wrap">
-                  <span>
-                    Your AI Agents have automatically updated{" "}
+              <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="space-y-1.5 text-left">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-medium text-emerald-400 border border-emerald-500/30">
+                      <Bot className="h-3 w-3" /> Autonomous Monitoring Active
+                    </span>
+                  </div>
+                  <h2 className="text-xl font-bold tracking-tight">
+                    Hello Kevin, you have 45 data quality issues requiring attention today.
+                  </h2>
+                  <p className="text-xs text-slate-400 max-w-xl flex items-center gap-2 flex-wrap">
+                    <span>
+                      Your AI Agents have automatically updated{" "}
+                      <button
+                        onClick={() => {
+                          setActiveTab("event-logs");
+                        }}
+                        className="font-bold text-sky-400 underline underline-offset-2 hover:text-sky-300 transition cursor-pointer"
+                      >
+                        112 fields
+                      </button>{" "}
+                      this week.
+                    </span>
                     <button
                       onClick={() => {
                         setActiveTab("event-logs");
                       }}
-                      className="font-bold text-sky-400 underline underline-offset-2 hover:text-sky-300 transition cursor-pointer"
+                      className="inline-flex items-center gap-1 text-sky-400/80 hover:text-sky-300 text-[10px] font-semibold border border-sky-500/30 rounded px-1.5 py-0.5 hover:bg-sky-500/10 transition cursor-pointer"
                     >
-                      112 fields
-                    </button>{" "}
-                    this week.
-                  </span>
-                  <button
-                    onClick={() => {
-                      setActiveTab("event-logs");
-                    }}
-                    className="inline-flex items-center gap-1 text-sky-400/80 hover:text-sky-300 text-[10px] font-semibold border border-sky-500/30 rounded px-1.5 py-0.5 hover:bg-sky-500/10 transition cursor-pointer"
-                  >
-                    <ArrowRight className="h-2.5 w-2.5" /> View Event Log
-                  </button>
-                </p>
-              </div>
+                      <ArrowRight className="h-2.5 w-2.5" /> View Event Log
+                    </button>
+                  </p>
+                </div>
 
-              {/* CTAs */}
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                <button
-                  onClick={() => setActiveTab("policies")}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs px-3.5 py-2 transition active:scale-95"
-                >
-                  <Settings2 className="h-3.5 w-3.5" /> Configure Policies
-                </button>
+                {/* CTAs */}
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <button
+                    onClick={() => setActiveTab("policies")}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs px-3.5 py-2 transition active:scale-95"
+                  >
+                    <Settings2 className="h-3.5 w-3.5" /> Configure Policies
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* AI Insights Banner */}
-          {!isInsightsBannerDismissed && (
+          {!isInsightsBannerDismissed && !showOnlyDataHealth && (
             <div className="relative rounded-xl border border-violet-200 bg-violet-50/70 px-5 py-4 shadow-sm transition-all duration-350">
               <div className="flex items-start gap-3">
                 <span className="text-lg shrink-0 pt-0.5" role="img" aria-label="lightbulb">
@@ -2084,7 +2216,7 @@ export function DataQualityCenter({
                   </span>
                   <span className="inline-flex items-center gap-2.5 ml-2.5">
                     <button
-                      onClick={() => setIsRuleBuilderModalOpen(true)}
+                      onClick={openCreatePolicyDrawer}
                       className="font-extrabold text-violet-600 hover:text-violet-850 underline underline-offset-2 hover:no-underline transition cursor-pointer text-xs"
                     >
                       Create Policy
@@ -3020,7 +3152,9 @@ export function DataQualityCenter({
           )}
 
           {/* Section 4 - Where is data breaking? Dropdown & AI Summary View */}
-          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+          {!showOnlyDataHealth && (
+            <>
+              <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
               <div className="space-y-1 text-left">
                 <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
@@ -3368,9 +3502,12 @@ export function DataQualityCenter({
               </div>
             </div>
           )}
+        </>
+      )}
 
-          {/* Section 5 - Human vs AI Contributions + Weekly Pipeline Changes */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Section 5 - Human vs AI Contributions + Weekly Pipeline Changes */}
+        {!showOnlyDataHealth && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Human vs AI Contributions */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
               <div className="border-b border-slate-100 pb-3">
@@ -3610,23 +3747,24 @@ export function DataQualityCenter({
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
+    )}
 
       {activeTab === "policies" && (
         <div className="p-6 max-w-7xl mx-auto w-full space-y-6 animate-fade-in">
           {/* Current Agent Policies Section */}
           <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-              <div className="space-y-1">
-                <h3 className="text-sm font-bold text-slate-800">Current Active Policies</h3>
+              <div className="space-y-1 text-left">
+                <h3 className="text-sm font-bold text-slate-800">Data Quality Policies</h3>
                 <p className="text-[11px] text-slate-400">
                   Configure AI levels of autonomy and monitoring parameters
                 </p>
               </div>
               <button
                 onClick={openCreatePolicyDrawer}
-                className="flex items-center gap-1 rounded bg-slate-900 px-3 py-1.5 text-xs font-bold text-white shadow hover:bg-slate-800"
+                className="flex items-center gap-1 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-bold text-white shadow hover:bg-slate-800 transition cursor-pointer"
               >
                 + Create Policy
               </button>
@@ -3636,144 +3774,126 @@ export function DataQualityCenter({
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                    <th className="p-4">Policy & Associated Agent</th>
-                    <th className="p-4">Owned By</th>
-                    <th className="p-4">Autonomy / Automation Mode</th>
-                    <th className="p-4 text-center">Last Triggered</th>
-                    <th className="p-4 text-center">Success Rate</th>
+                    <th className="p-4">Policy Name</th>
+                    <th className="p-4">Target Object</th>
+                    <th className="p-4">Target Field</th>
+                    <th className="p-4">Evaluation Engine</th>
                     <th className="p-4 text-center">Status</th>
+                    <th className="p-4 text-center">Total Enrolled</th>
+                    <th className="p-4 text-center">Active Enrolled</th>
+                    <th className="p-4">Updated by</th>
+                    <th className="p-4">Updated At</th>
                     <th className="p-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                  {policies.map((p) => (
-                    <tr key={p.id} className="hover:bg-slate-50/50">
-                      <td className="p-4 space-y-0.5">
-                        <div className="font-bold text-slate-800">{p.policyName}</div>
-                        <div className="text-[10px] text-slate-400 flex items-center gap-1">
-                          <Bot className="h-3 w-3 text-emerald-600" /> {p.agent}
-                        </div>
-                      </td>
-                      <td className="p-4 text-slate-500">{p.ownedBy}</td>
-                      <td className="p-4">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] text-slate-800 border border-slate-200">
-                          <Zap className="h-3 w-3 text-emerald-600" /> {p.mode}
-                        </span>
-                      </td>
-                      <td className="p-4 text-center text-slate-500">{p.lastTriggered}</td>
-                      <td className="p-4 text-center font-bold text-emerald-600">
-                        {p.successRate}%
-                      </td>
-                      <td className="p-4 text-center">
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${
-                            p.status === "Enabled"
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-red-50 text-red-700 border border-red-200"
-                          }`}
-                        >
-                          {p.status}
-                        </span>
-                      </td>
-                      <td className="p-4 text-right space-x-1.5">
-                        <button
-                          onClick={() => handleTogglePolicyStatus(p.id)}
-                          className="text-[10px] font-bold text-slate-500 hover:text-slate-800"
-                        >
-                          {p.status === "Enabled" ? "Pause" : "Resume"}
-                        </button>
-                        <span className="text-slate-200">|</span>
-                        <button
-                          onClick={() => openDuplicatePolicyDrawer(p)}
-                          className="text-[10px] font-bold text-slate-500 hover:text-slate-800"
-                        >
-                          Duplicate
-                        </button>
-                        <span className="text-slate-200">|</span>
-                        <button className="text-[10px] font-bold text-emerald-600 hover:text-emerald-800">
-                          Edit Mode
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  {policies.map((p) => {
+                    const objectVal = p.targetObject || "Opportunity";
+                    const fieldVal = p.targetField || p.intelligentField || "Decision Maker";
+                    const engineVal = p.evaluationEngine || "Agentic";
+                    const totalVal = p.totalEnrolled ?? 184;
+                    const activeVal = p.activeEnrolled ?? 142;
+                    const updatedByVal = p.updatedBy || p.ownedBy || "Susmitha Damarla";
+                    const updatedAtVal = p.updatedAt || "Jul 21, 2026";
+
+                    return (
+                      <tr key={p.id} className="hover:bg-slate-50/50 transition-colors">
+                        {/* Policy Name */}
+                        <td className="p-4">
+                          <div className="font-bold text-slate-850 text-xs">{p.policyName}</div>
+                        </td>
+
+                        {/* Target Object */}
+                        <td className="p-4">
+                          <span className="font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded text-[11px] border border-slate-200">
+                            {objectVal}
+                          </span>
+                        </td>
+
+                        {/* Target Field */}
+                        <td className="p-4">
+                          <span className="font-mono text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-md border border-indigo-150">
+                            {fieldVal}
+                          </span>
+                        </td>
+
+                        {/* Evaluation Engine */}
+                        <td className="p-4">
+                          {engineVal === "Agentic" ? (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 text-indigo-700 px-2 py-0.5 text-[10px] font-bold border border-indigo-200">
+                              <Sparkles className="h-2.5 w-2.5 text-indigo-600 animate-pulse" />
+                              Agentic
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 text-slate-700 px-2 py-0.5 text-[10px] font-bold border border-slate-200">
+                              ⚙️ Deterministic
+                            </span>
+                          )}
+                        </td>
+
+                        {/* Status */}
+                        <td className="p-4 text-center">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[9.5px] font-extrabold ${
+                              p.status === "Enabled"
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                : p.status === "Needs Review"
+                                  ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                  : "bg-rose-50 text-rose-700 border border-rose-200"
+                            }`}
+                          >
+                            {p.status}
+                          </span>
+                        </td>
+
+                        {/* Total Enrolled */}
+                        <td className="p-4 text-center font-bold text-slate-800">
+                          {totalVal}
+                        </td>
+
+                        {/* Active Enrolled */}
+                        <td className="p-4 text-center font-extrabold text-indigo-600">
+                          {activeVal}
+                        </td>
+
+                        {/* Updated by */}
+                        <td className="p-4 text-slate-750 font-semibold text-xs whitespace-nowrap">
+                          {updatedByVal}
+                        </td>
+
+                        {/* Updated At */}
+                        <td className="p-4 text-slate-400 font-medium text-[11px] whitespace-nowrap">
+                          {updatedAtVal}
+                        </td>
+
+                        {/* Actions */}
+                        <td className="p-4 text-right space-x-1.5 whitespace-nowrap">
+                          <button
+                            onClick={() => handleTogglePolicyStatus(p.id)}
+                            className="text-[10px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+                          >
+                            {p.status === "Enabled" ? "Pause" : "Resume"}
+                          </button>
+                          <span className="text-slate-200">|</span>
+                          <button
+                            onClick={() => openDuplicatePolicyDrawer(p)}
+                            className="text-[10px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+                          >
+                            Duplicate
+                          </button>
+                          <span className="text-slate-200">|</span>
+                          <button
+                            onClick={openCreatePolicyDrawer}
+                            className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
-            </div>
-          </div>
-
-          {/* AI Recommended Policies Section */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
-                AI Recommended Policies
-              </h3>
-              <span className="rounded-full bg-emerald-100 border border-emerald-200 text-emerald-700 text-[10px] font-bold px-2 py-0.5">
-                Proactive Continuous Learning
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {recommendedPolicies.map((rec) => (
-                <div
-                  key={rec.id}
-                  className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between hover:border-slate-300 transition"
-                >
-                  <div className="space-y-3">
-                    {/* Header */}
-                    <div className="flex items-center justify-between">
-                      <span className="text-[9px] font-bold tracking-wider text-slate-400 uppercase">
-                        Anomalous Pattern Detected
-                      </span>
-                      <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-150">
-                        {rec.confidence}% Confidence
-                      </span>
-                    </div>
-
-                    {/* Observed logic */}
-                    <h4 className="text-xs font-bold text-slate-800 leading-snug">
-                      {rec.observed}
-                    </h4>
-
-                    {/* Recommendation details */}
-                    <div className="bg-slate-50 p-3 rounded-lg border border-slate-100 text-[11px] text-slate-700 space-y-1.5 leading-relaxed">
-                      <span className="font-bold text-slate-800 block">
-                        Proposed Policy Solution:
-                      </span>
-                      <p>{rec.recommendation}</p>
-                    </div>
-
-                    {/* Evidence & Impact */}
-                    <div className="space-y-1.5 text-[10px] text-slate-500 pt-2 border-t border-slate-100">
-                      <div>
-                        <span className="font-bold text-slate-700">Audit Evidence: </span>
-                        <span>{rec.evidence}</span>
-                      </div>
-                      <div className="flex items-center gap-1 text-[10px] font-semibold text-emerald-600">
-                        <TrendingUp className="h-3 w-3 shrink-0" />
-                        <span>Impact: {rec.impact}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                    <button
-                      onClick={() =>
-                        setRecommendedPolicies((prev) => prev.filter((p) => p.id !== rec.id))
-                      }
-                      className="text-[10px] font-bold text-slate-400 hover:text-slate-600 px-2 py-1.5"
-                    >
-                      Dismiss
-                    </button>
-                    <button
-                      onClick={() => handleAcceptRecommendedPolicy(rec)}
-                      className="rounded bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] px-3 py-1.5 shadow transition"
-                    >
-                      Accept Policy
-                    </button>
-                  </div>
-                </div>
-              ))}
             </div>
           </div>
         </div>
@@ -3926,6 +4046,7 @@ export function DataQualityCenter({
                       onClick={() => {
                         setIsCopilotDrawerOpen(true);
                         setCopilotViewMode("panel");
+                        setCopilotChatState("greet");
                         setCopilotStep(0);
                         setSelectedCopilotIssues([0, 1]);
                         setIssue1Action(null);
@@ -4631,7 +4752,7 @@ export function DataQualityCenter({
         </div>
       )}
 
-      {/* AI POLICY CREATION SLIDE-OVER WIZARD */}
+      {/* CREATE DATA QUALITY POLICY RIGHT SIDE PANEL */}
       {isPolicyDrawerOpen && (
         <div className="fixed inset-0 z-[60] overflow-hidden">
           {/* Backdrop */}
@@ -4643,338 +4764,433 @@ export function DataQualityCenter({
           <div className="absolute inset-y-0 right-0 pl-10 max-w-full flex">
             <div className="w-screen max-w-2xl bg-white shadow-2xl border-l border-slate-200 flex flex-col justify-between animate-slide-left">
               {/* Header */}
-              <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                <div className="space-y-1">
-                  <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5 mt-1">
-                    <Sparkles className="h-4 w-4 text-indigo-600 animate-pulse" />
-                    <span>Create Custom AI Policy</span>
-                  </h2>
-                  <p className="text-[11px] text-slate-500 font-medium">
-                  Configure visual validation rules, intelligent fields, exception lists, and governance parameters.
+              <div className="px-6 py-4.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                <div className="space-y-0.5 text-left">
+                  <div className="flex items-center gap-3">
+                    <h2 className="text-base font-black text-slate-850 flex items-center gap-2 tracking-tight">
+                      <Sparkles className="h-4.5 w-4.5 text-indigo-600 animate-pulse" />
+                      <span>Create Data Quality Policy</span>
+                    </h2>
+                  </div>
+                  <p className="text-[10px] text-slate-400 font-bold tracking-tight">
+                    Rule ID: RULE-042 | Created by: Susmitha | Timestamp: July 21, 2026, 10:30 AM IST
                   </p>
                 </div>
-                <button
-                  onClick={() => setIsPolicyDrawerOpen(false)}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer"
-                >
-                  <X className="h-4.5 w-4.5" />
-                </button>
+                
+                <div className="flex items-center gap-3">
+                  {/* Status Toggle */}
+                  <div className="flex items-center gap-2 bg-white px-3 py-1 rounded-full border border-slate-200 shadow-2xs">
+                    <span className="text-xs font-bold text-slate-700">
+                      {policyEnabled ? "Active" : "Disabled"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPolicyEnabled(!policyEnabled)}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                        policyEnabled ? "bg-emerald-500" : "bg-slate-300"
+                      }`}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                          policyEnabled ? "translate-x-4" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <button
+                    onClick={() => setIsPolicyDrawerOpen(false)}
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer"
+                  >
+                    <X className="h-4.5 w-4.5" />
+                  </button>
+                </div>
               </div>
 
               {/* Content Area */}
-              <div className="flex-1 overflow-y-auto p-6 space-y-6 text-slate-800 text-left">
-                {/* Section 1: Basics & Scope */}
-                <div className="space-y-4">
-                  <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                    Section 1: Basics & Scope
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold text-slate-650">
-                        Policy Name
-                      </label>
-                      <input
-                        type="text"
-                        value={policyForm.policyName}
-                        onChange={(e) => setPolicyForm({ ...policyForm, policyName: e.target.value })}
-                        placeholder="e.g. Economic Buyer Verification"
-                        className="w-full rounded-lg border border-slate-200 p-2.5 text-xs focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-slate-850 bg-white"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold text-slate-650">
-                        Target Scope
-                      </label>
-                      <select
-                        value={scopeTarget}
-                        onChange={(e) => setScopeTarget(e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 p-2.5 text-xs focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-slate-855 bg-white shadow-xs"
+              <div className="flex-1 overflow-y-auto p-6 space-y-6 text-slate-800 text-left bg-slate-50/30">
+                {/* Rule / Policy Name */}
+                <div className="bg-white p-4.5 rounded-xl border border-slate-200 shadow-2xs space-y-1.5">
+                  <label className="text-xs font-black text-slate-800 uppercase tracking-wide block">
+                    Policy Name
+                  </label>
+                  <input
+                    type="text"
+                    value={policyForm.policyName}
+                    onChange={(e) => setPolicyForm({ ...policyForm, policyName: e.target.value })}
+                    placeholder="e.g. Decision Maker Required"
+                    className="w-full rounded-lg border border-slate-250 p-2.5 text-xs font-bold focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-slate-900 bg-white"
+                  />
+                </div>
+
+                {/* 1. Trigger Condition (Moved below Policy Name) */}
+                <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-750 flex items-center gap-2">
+                      <span className="w-5 h-5 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center text-[11px]">1</span>
+                      <span>Trigger Condition</span>
+                    </h3>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold text-slate-650 block">
+                      When should this policy run?
+                    </label>
+                    <select
+                      value={policyTriggerCondition}
+                      onChange={(e) => setPolicyTriggerCondition(e.target.value)}
+                      className="w-full rounded-lg border border-slate-250 p-2.5 text-xs font-semibold focus:ring-1 focus:ring-indigo-500 outline-none text-slate-850 bg-white shadow-2xs cursor-pointer"
+                    >
+                      <option value="When Deal Stage changes to Proposal Sent">When Deal Stage changes to Proposal Sent</option>
+                      <option value="When Deal Stage changes to Negotiation">When Deal Stage changes to Negotiation</option>
+                      <option value="When Deal Stage changes to Commit">When Deal Stage changes to Commit</option>
+                      <option value="On Opportunity Creation">On Opportunity Creation</option>
+                      <option value="On Any Field Change">On Any Field Change</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* 2. Target Scope */}
+                <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-750 flex items-center gap-2">
+                      <span className="w-5 h-5 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center text-[11px]">2</span>
+                      <span>Target Scope</span>
+                    </h3>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-bold text-slate-650 block">
+                      Scope Filters
+                    </label>
+                    <div className="p-3 bg-slate-50/80 border border-slate-200 rounded-lg space-y-2">
+                      {policyScopeFilters.map((filter, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                          {index > 0 && <span className="text-[10px] font-black text-slate-400 px-1">AND</span>}
+                          <select
+                            value={filter.field}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setPolicyScopeFilters(prev => prev.map((f, i) => i === index ? { ...f, field: val } : f));
+                            }}
+                            className="bg-white border border-slate-250 rounded p-1.5 text-xs font-bold text-slate-750 outline-none cursor-pointer"
+                          >
+                            <option value="Team">Team</option>
+                            <option value="Deal Type">Deal Type</option>
+                            <option value="Region">Region</option>
+                            <option value="Segment">Segment</option>
+                          </select>
+                          <span className="text-xs text-slate-400 font-bold">is</span>
+                          <select
+                            value={filter.value}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setPolicyScopeFilters(prev => prev.map((f, i) => i === index ? { ...f, value: val } : f));
+                            }}
+                            className="bg-white border border-slate-250 rounded p-1.5 text-xs font-bold text-slate-750 outline-none cursor-pointer flex-1 max-w-[160px]"
+                          >
+                            {filter.field === "Team" ? (
+                              <>
+                                <option value="Enterprise">Enterprise</option>
+                                <option value="West Enterprise">West Enterprise</option>
+                                <option value="East Enterprise">East Enterprise</option>
+                                <option value="Mid-Market">Mid-Market</option>
+                              </>
+                            ) : (
+                              <>
+                                <option value="New Business">New Business</option>
+                                <option value="Expansion">Expansion</option>
+                                <option value="Renewal">Renewal</option>
+                              </>
+                            )}
+                          </select>
+                          {index > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setPolicyScopeFilters(prev => prev.filter((_, i) => i !== index))}
+                              className="text-slate-400 hover:text-rose-600 font-bold text-xs p-1"
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                      
+                      <button
+                        type="button"
+                        onClick={() => setPolicyScopeFilters(prev => [...prev, { field: "Region", operator: "is", value: "North America" }])}
+                        className="text-[10px] font-extrabold text-indigo-600 hover:text-indigo-800 bg-white border border-indigo-200 hover:bg-indigo-50/50 rounded px-2.5 py-1 transition cursor-pointer mt-1"
                       >
-                        <option value="" disabled hidden>e.g., East Sales Team</option>
-                        <option value="East Sales Team">East Sales Team</option>
-                        <option value="West Sales Team">West Sales Team</option>
-                        <option value="Global Enterprises">Global Enterprises</option>
-                        <option value="Mid-Market Accounts">Mid-Market Accounts</option>
-                      </select>
+                        + Add filter
+                      </button>
                     </div>
                   </div>
                 </div>
 
-                <hr className="border-slate-100" />
+                {/* 3. Object & Intelligent Field Configuration */}
+                <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs space-y-4">
+                  <div className="flex flex-col border-b border-slate-100 pb-2.5 space-y-1">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-750 flex items-center gap-2">
+                      <span className="w-5 h-5 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center text-[11px]">3</span>
+                      <span>Target Object & Intelligent Field Configuration</span>
+                    </h3>
+                    <p className="text-[11px] text-slate-400 font-medium pl-7">
+                      Select which fields are needed
+                    </p>
+                  </div>
 
-                {/* Section 2: The Goal & Context */}
-                <div className="space-y-4">
-                  <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                    Section 2: The Goal & Context
-                  </h3>
-                  <div className="space-y-3">
+                  {/* Target Object & Field Selector */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold text-slate-650">
-                        Target Field to Manage
+                      <label className="text-[11px] font-bold text-slate-650 block">
+                        Target Object
                       </label>
                       <select
-                        value={policyForm.intelligentFields.find(f => f.enabled)?.name || "Close Date"}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setPolicyForm(prev => ({
-                            ...prev,
-                            intelligentFields: prev.intelligentFields.map(f => ({ ...f, enabled: f.name === val }))
-                          }));
-                        }}
-                        className="w-full rounded-lg border border-slate-200 p-2.5 text-xs focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-slate-855 bg-white shadow-xs"
+                        value={policyTargetObject}
+                        onChange={(e) => setPolicyTargetObject(e.target.value)}
+                        className="w-full rounded-lg border border-slate-250 p-2 text-xs font-semibold focus:ring-1 focus:ring-indigo-500 outline-none text-slate-850 bg-white shadow-2xs cursor-pointer"
                       >
+                        <option value="Opportunity">Opportunity</option>
+                        <option value="Account">Account</option>
+                        <option value="Lead">Lead</option>
+                        <option value="Contact">Contact</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-slate-650 block">
+                        Target Field
+                      </label>
+                      <select
+                        value={policyTargetField}
+                        onChange={(e) => setPolicyTargetField(e.target.value)}
+                        className="w-full rounded-lg border border-slate-250 p-2 text-xs font-semibold focus:ring-1 focus:ring-indigo-500 outline-none text-slate-850 bg-white shadow-2xs cursor-pointer"
+                      >
+                        <option value="Decision Maker">Decision Maker</option>
                         <option value="Close Date">Close Date</option>
                         <option value="Next Step">Next Step</option>
                         <option value="Economic Buyer">Economic Buyer</option>
                         <option value="Champion">Champion</option>
                         <option value="Competitor">Competitor</option>
+                        <option value="Amount">Deal Amount</option>
                       </select>
                     </div>
+                  </div>
 
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold text-slate-655 block">
-                        Fetch Data From
-                      </label>
-                      <div className="flex gap-2">
-                        {["Gmail", "Gong", "Slack"].map((source) => {
-                          const key = source === "Gmail" ? "emails" : source === "Gong" ? "transcripts" : "slack";
-                          const isSelected = key === "emails" ? policyForm.evidenceSources.emails : key === "transcripts" ? policyForm.evidenceSources.transcripts : true;
-                          return (
-                            <button
-                              key={source}
-                              type="button"
-                              onClick={() => {
-                                if (key === "emails" || key === "transcripts") {
-                                  setPolicyForm(prev => ({
-                                    ...prev,
-                                    evidenceSources: {
-                                      ...prev.evidenceSources,
-                                      [key]: !prev.evidenceSources[key]
-                                    }
-                                  }));
-                                }
-                              }}
-                              className={`px-4 py-2 rounded-lg text-xs font-bold border transition cursor-pointer ${
-                                isSelected
-                                  ? "bg-indigo-50 border-indigo-200 text-indigo-700 font-extrabold"
-                                  : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
-                              }`}
-                            >
-                              {source}
-                            </button>
-                          );
-                        })}
-                      </div>
+                  {/* Rule Type Selector */}
+                  <div className="space-y-2 pt-3 border-t border-slate-100">
+                    <label className="text-[11px] font-bold text-slate-700 block">
+                      Rule Type
+                    </label>
+                    <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200 gap-1 max-w-xs">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPolicyIsMandatory(true);
+                          setPolicySeverity("Critical");
+                          setPolicyAgentAutonomy("suggest_only");
+                        }}
+                        className={`flex-1 py-1.5 text-xs font-bold rounded-md transition cursor-pointer text-center ${
+                          policyIsMandatory
+                            ? "bg-indigo-600 text-white shadow-2xs font-black"
+                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
+                        }`}
+                      >
+                        Hard Rule
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPolicyIsMandatory(false);
+                          setPolicySeverity("Medium");
+                        }}
+                        className={`flex-1 py-1.5 text-xs font-bold rounded-md transition cursor-pointer text-center ${
+                          !policyIsMandatory
+                            ? "bg-slate-800 text-white shadow-2xs font-black"
+                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
+                        }`}
+                      >
+                        Soft Rule
+                      </button>
                     </div>
+                  </div>
+
+                  {/* Intelligent Field Checkbox */}
+                  <div className="space-y-3 pt-3 border-t border-slate-100">
+                    <label className="flex items-center gap-2.5 cursor-pointer bg-indigo-50/50 p-3 rounded-xl border border-indigo-200 text-xs font-bold text-indigo-950 hover:bg-indigo-50 transition">
+                      <input
+                        type="checkbox"
+                        checked={evaluationEngine === "agentic"}
+                        onChange={(e) => setEvaluationEngine(e.target.checked ? "agentic" : "deterministic")}
+                        className="rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500 h-4 w-4 cursor-pointer"
+                      />
+                      <Sparkles className="h-4 w-4 text-indigo-600 shrink-0" />
+                      <span>Make {policyTargetField} field intelligent</span>
+                    </label>
+
+                    {/* When Agentic is selected -> Prompt & Sources */}
+                    {evaluationEngine === "agentic" && (
+                      <div className="space-y-4 pt-2 animate-fade-in">
+                        {/* AI Instruction / Prompt */}
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] font-bold text-slate-700 block">
+                            AI Instruction / Prompt
+                          </label>
+                          <textarea
+                            rows={3}
+                            value={policyForm.prompt}
+                            onChange={(e) => setPolicyForm({ ...policyForm, prompt: e.target.value })}
+                            placeholder="e.g. Analyze recent call transcripts and email threads associated with this Opportunity to determine if a primary Decision Maker has been explicitly identified and their role confirmed."
+                            className="w-full rounded-lg border border-slate-250 p-2.5 text-xs font-semibold focus:ring-1 focus:ring-indigo-500 outline-none text-slate-850 bg-white shadow-2xs resize-none leading-relaxed"
+                          />
+                        </div>
+
+                        {/* Sources Checklist */}
+                        <div className="space-y-2">
+                          <label className="text-[11px] font-bold text-slate-700 block">
+                            Sources
+                          </label>
+                          <div className="grid grid-cols-2 gap-2.5 p-3 bg-slate-50/80 rounded-lg border border-slate-200">
+                            {[
+                              { key: "emails", label: "Emails" },
+                              { key: "meetingTranscripts", label: "Meeting Transcripts" },
+                              { key: "callTranscripts", label: "Call transcripts" },
+                              { key: "webResearch", label: "Web research" },
+                            ].map((src) => (
+                              <label key={src.key} className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-750">
+                                <input
+                                  type="checkbox"
+                                  checked={(policySources as any)[src.key]}
+                                  onChange={(e) =>
+                                    setPolicySources((prev) => ({ ...prev, [src.key]: e.target.checked }))
+                                  }
+                                  className="rounded border-slate-350 text-indigo-600 focus:ring-indigo-500 h-4 w-4 cursor-pointer"
+                                />
+                                <span>{src.label}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                <hr className="border-slate-100" />
+                {/* 4. Agent Autonomy & Safety */}
+                <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs space-y-4">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-750 flex items-center gap-2">
+                      <span className="w-5 h-5 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center text-[11px]">4</span>
+                      <span>Agent Autonomy Level</span>
+                    </h3>
+                  </div>
 
-                    {/* Section 3: Agent Instructions */}
-                    <div className="space-y-4">
-                      <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                        Section 3: Agent Instructions
-                      </h3>
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold text-slate-655">
-                          AI Prompt
-                        </label>
-                        <textarea
-                          value={policyForm.prompt}
-                          onChange={(e) => setPolicyForm({ ...policyForm, prompt: e.target.value })}
-                          placeholder="Tell the AI exactly what to look for and extract..."
-                          className="w-full h-24 rounded-lg border border-slate-200 p-3 text-xs focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none text-slate-800 leading-normal"
-                        />
-                      </div>
-                    </div>
-
-                    <hr className="border-slate-100" />
-
-                    {/* Section 4: Trigger */}
-                    <div className="space-y-4">
-                      <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                        Section 4: Trigger (When should this run?)
-                      </h3>
-                      <div className="space-y-3">
-                        <label className="flex items-start gap-2.5 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="policyTriggerType"
-                            checked={policyTriggerType === "time"}
-                            onChange={() => setPolicyTriggerType("time")}
-                            className="mt-0.5 rounded-full border-slate-300 text-indigo-650 focus:ring-indigo-500 h-3.5 w-3.5"
-                          />
-                          <div className="text-xs flex-1">
-                            <span className="font-bold text-slate-800">Time-Based:</span>
-                            <p className="text-[10px] text-slate-500 mt-0.5">Runs on a recurring schedule.</p>
-                            
-                            {policyTriggerType === "time" && (
-                              <div className="mt-2.5 max-w-[200px]">
-                                <select
-                                  value={updateFrequency}
-                                  onChange={(e) => setUpdateFrequency(e.target.value)}
-                                  className="w-full text-xs font-semibold text-slate-800 border border-slate-200 bg-white p-2 rounded-lg focus:ring-1 focus:ring-indigo-500 outline-none cursor-pointer shadow-xs"
-                                >
-                                  <option value="Daily">Daily</option>
-                                  <option value="Weekly">Weekly</option>
-                                  <option value="Monthly">Monthly</option>
-                                  <option value="On-Demand">On-Demand</option>
-                                </select>
-                              </div>
-                            )}
-                          </div>
-                        </label>
-
-                        <label className="flex items-start gap-2.5 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="policyTriggerType"
-                            checked={policyTriggerType === "event"}
-                            onChange={() => setPolicyTriggerType("event")}
-                            className="mt-0.5 rounded-full border-slate-300 text-indigo-655 focus:ring-indigo-500 h-3.5 w-3.5"
-                          />
-                          <div className="text-xs flex-1">
-                            <span className="font-bold text-slate-800">Event-Based:</span>
-                            <p className="text-[10px] text-slate-500 mt-0.5">The agent only evaluates when specific CRM conditions are met.</p>
-                            
-                            {policyTriggerType === "event" && (
-                              <div className="mt-2.5 p-3 bg-slate-50 border border-slate-150 rounded-xl space-y-2">
-                                <div className="flex items-center gap-2 text-[10px] font-bold text-slate-600">
-                                  <span>IF Opportunity Stage changes to</span>
-                                  <span className="bg-white border border-slate-200 px-2 py-0.5 rounded text-slate-500">Negotiation</span>
-                                </div>
-                                <div className="flex items-center gap-2 text-[10px] font-bold text-slate-650">
-                                  <span>AND Primary Decision Maker is empty</span>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        </label>
-                      </div>
-                    </div>
-
-                    <hr className="border-slate-100" />
-
-                    {/* Section 5: AI Autonomy & Enforcement */}
-                    <div className="space-y-4">
-                      <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                        Section 5: AI Autonomy & Enforcement
-                      </h3>
-                      
-                      {/* AI Agent Autonomy */}
-                      <div className="space-y-3">
-                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
-                          AI Agent Autonomy
-                        </label>
-                        
-                        <label className="flex items-start gap-2.5 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="autonomyLevel"
-                            checked={policyForm.autonomyLevel === "Hybrid"}
-                            onChange={() => setPolicyForm({ ...policyForm, autonomyLevel: "Hybrid" })}
-                            className="mt-0.5 rounded-full border-slate-300 text-indigo-650 focus:ring-indigo-500 h-3.5 w-3.5"
-                          />
-                          <div className="text-xs">
-                            <span className="font-bold text-slate-800">Hybrid (Recommend & Auto-Update on high confidence)</span>
-                          </div>
-                        </label>
-
-                        <label className="flex items-start gap-2.5 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="autonomyLevel"
-                            checked={policyForm.autonomyLevel === "Human-in-the-Loop"}
-                            onChange={() => setPolicyForm({ ...policyForm, autonomyLevel: "Human-in-the-Loop" })}
-                            className="mt-0.5 rounded-full border-slate-300 text-indigo-655 focus:ring-indigo-500 h-3.5 w-3.5"
-                          />
-                          <div className="text-xs">
-                            <span className="font-bold text-slate-800">Human-in-the-Loop (Request Approval for all recommendations)</span>
-                          </div>
-                        </label>
-
-                        <label className="flex items-start gap-2.5 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="autonomyLevel"
-                            checked={policyForm.autonomyLevel === "Copilot-Only"}
-                            onChange={() => setPolicyForm({ ...policyForm, autonomyLevel: "Copilot-Only" })}
-                            className="mt-0.5 rounded-full border-slate-300 text-indigo-655 focus:ring-indigo-500 h-3.5 w-3.5"
-                          />
-                          <div className="text-xs">
-                            <span className="font-bold text-slate-800">Copilot-Only (Post recommendations to Copilot channel only)</span>
-                          </div>
-                        </label>
-                      </div>
-
-                      {/* Rule Type */}
-                      <div className="space-y-3 pt-3 border-t border-slate-100">
-                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
-                          Rule Type
-                        </label>
-
-                        <label className="flex items-start gap-2.5 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="enforcementMode"
-                            checked={policyForm.enforcementMode === "Hard Rule"}
-                            onChange={() => setPolicyForm({ ...policyForm, enforcementMode: "Hard Rule" })}
-                            className="mt-0.5 rounded-full border-slate-300 text-indigo-650 focus:ring-indigo-500 h-3.5 w-3.5"
-                          />
-                          <div className="text-xs">
-                            <span className="font-bold text-slate-800">Hard Rule (Block CRM Stage Movement if not verified)</span>
-                          </div>
-                        </label>
-
-                        <label className="flex items-start gap-2.5 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="enforcementMode"
-                            checked={policyForm.enforcementMode === "Soft Rule"}
-                            onChange={() => setPolicyForm({ ...policyForm, enforcementMode: "Soft Rule" })}
-                            className="mt-0.5 rounded-full border-slate-300 text-indigo-655 focus:ring-indigo-500 h-3.5 w-3.5"
-                          />
-                          <div className="text-xs">
-                            <span className="font-bold text-slate-800">Soft Rule (Flag warning only, allow AE to proceed)</span>
-                          </div>
-                        </label>
-
-                        <label className="flex items-start gap-2.5 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="enforcementMode"
-                            checked={policyForm.enforcementMode === "Silent"}
-                            onChange={() => setPolicyForm({ ...policyForm, enforcementMode: "Silent" })}
-                            className="mt-0.5 rounded-full border-slate-300 text-indigo-655 focus:ring-indigo-500 h-3.5 w-3.5"
-                          />
-                          <div className="text-xs">
-                            <span className="font-bold text-slate-800">Silent (Audit logs only)</span>
-                          </div>
-                        </label>
-                      </div>
+                  {/* Critical Field Question (Yes/No) */}
+                  <div className="space-y-2 pb-3 border-b border-slate-100">
+                    <label className="text-xs font-bold text-slate-800 block leading-snug">
+                      Is this a critical field that impacts any forecasts / high stakes workflows?
+                    </label>
+                    <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200 gap-1 max-w-[180px]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPolicySeverity("Critical");
+                          setPolicyAgentAutonomy("suggest_only");
+                        }}
+                        className={`flex-1 py-1 text-xs font-bold rounded-md transition cursor-pointer text-center ${
+                          policySeverity === "Critical"
+                            ? "bg-indigo-600 text-white shadow-2xs font-black"
+                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
+                        }`}
+                      >
+                        Yes
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPolicySeverity("Medium");
+                        }}
+                        className={`flex-1 py-1 text-xs font-bold rounded-md transition cursor-pointer text-center ${
+                          policySeverity !== "Critical"
+                            ? "bg-slate-800 text-white shadow-2xs font-black"
+                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
+                        }`}
+                      >
+                        No
+                      </button>
                     </div>
                   </div>
 
-                  {/* Footer */}
-                  <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex items-center justify-end gap-2.5">
-                    <button
-                      onClick={() => setIsPolicyDrawerOpen(false)}
-                      className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-bold text-xs px-4.5 py-2.5 text-slate-600 transition cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={() => handleSavePolicy(true)}
-                      className="rounded-lg bg-indigo-650 hover:bg-indigo-700 text-white font-bold text-xs px-5 py-2.5 shadow transition cursor-pointer"
-                    >
-                      Save & Activate Policy
-                    </button>
+                  <div className="space-y-2.5">
+                    <label className="flex items-start gap-2.5 cursor-pointer text-xs">
+                      <input
+                        type="radio"
+                        name="allowedAutonomy"
+                        checked={policyAgentAutonomy === "suggest_only"}
+                        onChange={() => setPolicyAgentAutonomy("suggest_only")}
+                        className="mt-0.5 border-slate-350 text-indigo-600 focus:ring-indigo-500 h-4 w-4 cursor-pointer"
+                      />
+                      <div>
+                        <span className="font-extrabold text-slate-900 block">Suggest Only</span>
+                        <span className="text-[10px] text-slate-500 font-semibold block">Only recommends updates; requires manual action by rep</span>
+                      </div>
+                    </label>
+                    
+                    <label className={`flex items-start gap-2.5 text-xs ${policySeverity === "Critical" ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}>
+                      <input
+                        type="radio"
+                        name="allowedAutonomy"
+                        disabled={policySeverity === "Critical"}
+                        checked={policyAgentAutonomy === "hybrid"}
+                        onChange={() => setPolicyAgentAutonomy("hybrid")}
+                        className="mt-0.5 border-slate-350 text-indigo-600 focus:ring-indigo-500 h-4 w-4 cursor-pointer disabled:cursor-not-allowed"
+                      />
+                      <div>
+                        <span className="font-extrabold text-slate-900 block flex items-center gap-1.5">
+                          Hybrid
+                          {policySeverity === "Critical" && (
+                            <span className="text-[9.5px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
+                              Disabled for Critical
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-[10px] text-slate-500 font-semibold block">(Autofix if confidence is high, else asks for human approval)</span>
+                      </div>
+                    </label>
+                  </div>
+
+                  <div className="mt-3 text-[11px] text-amber-900 bg-amber-50/90 border border-amber-250 p-3 rounded-lg font-medium flex items-start gap-2 leading-relaxed">
+                    <span className="shrink-0 text-sm">💡</span>
+                    <span>
+                      For safety, Critical rules cannot be auto-fixed by AI. It's recommended to keep critical fields in suggest only mode.
+                    </span>
                   </div>
                 </div>
               </div>
+
+              {/* Footer */}
+              <div className="px-6 py-4 border-t border-slate-100 bg-white flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsPolicyDrawerOpen(false)}
+                  className="rounded-lg border border-slate-250 bg-white hover:bg-slate-50 font-bold text-xs px-5 py-2.5 text-slate-700 transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleSavePolicy(true);
+                    toast.success("Data Quality Policy created and activated successfully!");
+                    setIsPolicyDrawerOpen(false);
+                  }}
+                  className="rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs px-6 py-2.5 shadow-sm transition cursor-pointer"
+                >
+                  Save Policy
+                </button>
+              </div>
             </div>
-          )}
+          </div>
+        </div>
+      )}
 
       {/* AI COPILOT RESOLVE & PREVENT MODAL */}
       {isFixCopilotModalOpen && (
@@ -5462,50 +5678,157 @@ export function DataQualityCenter({
 
             {/* Chat Messages Body */}
             <div className="flex-1 overflow-y-auto p-5 space-y-5 bg-white">
-              {/* 🤖 Message 1 (AI Initial Greeting) - Always visible */}
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-lg bg-indigo-600 shrink-0 flex items-center justify-center text-white font-extrabold text-[10px] shadow">
-                  🤖
-                </div>
-                <div className="bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-none p-4 shadow-sm text-left max-w-[88%] space-y-3">
-                  <p className="text-xs font-semibold text-slate-800 leading-relaxed font-sans">
-                    Hello Kevin. I found{" "}
-                    <strong className="text-indigo-600 font-extrabold">2 data issues</strong> that
-                    are inflating your commit pipeline.
-                  </p>
-                  <p className="text-[11px] text-slate-500 leading-relaxed font-sans font-medium">
-                    I can explain why these deals are at risk, show you the transcript evidence, or
-                    propose the corrected data directly. What would you like to do?
-                  </p>
-                </div>
-              </div>
+              {/* --- GREET STATE --- */}
+              {copilotChatState !== "fix" && (
+                <div className="space-y-4">
+                  {/* Message 1: Greeting */}
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-indigo-600 shrink-0 flex items-center justify-center text-white font-extrabold text-[10px] shadow">
+                      🤖
+                    </div>
+                    <div className="bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-none p-4 shadow-sm text-left max-w-[88%] space-y-2">
+                      <p className="text-xs font-semibold text-slate-800 leading-relaxed font-sans">
+                        Hello Kevin 👋 I've finished analyzing the CRM data behind this forecast.
+                      </p>
+                      <p className="text-[11px] text-slate-500 leading-relaxed font-sans font-medium">
+                        Forecast Confidence: <span className="text-indigo-650 font-bold">83%</span>. I found <span className="text-rose-600 font-bold">3 critical data quality issues</span> that could potentially impact <span className="font-extrabold text-slate-850">$0.8M</span> of forecasted revenue. Would you like me to explain what's driving these issues?
+                      </p>
+                    </div>
+                  </div>
 
-              {/* 🎯 "Fix issues" action chip right under the message list when copilotStep is 0 */}
-              {copilotStep === 0 && (
-                <div className="pl-11 flex justify-start">
-                  <button
-                    onClick={() => {
-                      setCopilotStep(1);
-                    }}
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl shadow-sm hover:shadow-indigo-500/10 flex items-center gap-1.5 transition cursor-pointer"
-                  >
-                    <Sparkles className="h-3.5 w-3.5 text-white" />
-                    <span>✨ Fix issues</span>
-                  </button>
+                  {copilotChatState === "greet" && (
+                    <div className="pl-11 flex justify-start gap-2.5">
+                      <button
+                        onClick={() => setCopilotChatState("explain")}
+                        className="px-4.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl shadow-sm transition active:scale-[0.97] cursor-pointer"
+                      >
+                        Yes, explain issues
+                      </button>
+                      <button
+                        onClick={() => {
+                          setCopilotChatState("fix");
+                          setCopilotStep(1);
+                        }}
+                        className="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-extrabold text-xs rounded-xl shadow-2xs transition active:scale-[0.97] cursor-pointer"
+                      >
+                        Fix issues
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
-              {/* 👤 User responded: Fix issues */}
-              {copilotStep >= 1 && (
-                <div className="flex justify-end">
-                  <div className="bg-indigo-600 text-white border border-indigo-500/10 rounded-2xl rounded-tr-none px-4 py-2.5 text-xs font-semibold max-w-[80%] text-left shadow-sm font-sans">
-                    ✨ Fix issues
+              {/* --- EXPLAIN STATE --- */}
+              {(copilotChatState === "explain" || copilotChatState === "prioritize") && (
+                <div className="space-y-4">
+                  {/* User Bubble */}
+                  <div className="flex justify-end pr-1 text-left">
+                    <div className="bg-indigo-600 text-white rounded-2xl rounded-tr-none px-4 py-2.5 shadow-2xs max-w-[80%] text-xs font-extrabold font-sans">
+                      Yes, explain issues
+                    </div>
+                  </div>
+
+                  {/* Agent Bubble */}
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-indigo-600 shrink-0 flex items-center justify-center text-white font-extrabold text-[10px] shadow">
+                      🤖
+                    </div>
+                    <div className="bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-none p-4 shadow-sm text-left max-w-[88%] space-y-2">
+                      <p className="text-xs font-bold text-slate-800 leading-relaxed font-sans">
+                        Here's what I found:
+                      </p>
+                      <ul className="text-[11px] text-slate-650 leading-relaxed font-sans font-semibold list-disc pl-4 space-y-1">
+                        <li>80% of the impacted revenue comes from Enterprise Expansion opportunities.</li>
+                        <li>2 of the 3 affected opportunities belong to the West Enterprise team.</li>
+                        <li>The most common issue is Incorrect Close Date in all 2 of the deals.</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  {copilotChatState === "explain" && (
+                    <div className="pl-11 flex justify-start">
+                      <button
+                        onClick={() => setCopilotChatState("prioritize")}
+                        className="px-4.5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl shadow-sm transition active:scale-[0.97] cursor-pointer"
+                      >
+                        Show Impacted Opportunities
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* --- PRIORITIZE STATE --- */}
+              {copilotChatState === "prioritize" && (
+                <div className="space-y-4">
+                  {/* User Bubble */}
+                  <div className="flex justify-end pr-1 text-left">
+                    <div className="bg-indigo-600 text-white rounded-2xl rounded-tr-none px-4 py-2.5 shadow-2xs max-w-[80%] text-xs font-extrabold font-sans">
+                      Show Impacted Opportunities
+                    </div>
+                  </div>
+
+                  {/* Agent Bubble */}
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-indigo-600 shrink-0 flex items-center justify-center text-white font-extrabold text-[10px] shadow">
+                      🤖
+                    </div>
+                    <div className="bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-none p-4 shadow-sm text-left max-w-[88%] space-y-3 w-full">
+                      <p className="text-xs font-semibold text-slate-700 leading-relaxed font-sans">
+                        I've prioritized the affected opportunities by forecast impact.
+                      </p>
+                      
+                      <p className="font-extrabold text-slate-900 border-b border-slate-100 pb-1 text-xs">Here's the breakdown:</p>
+                      
+                      <div className="space-y-2.5 text-[11px] pt-1">
+                        <div className="flex items-start gap-2">
+                          <span className="text-xs mt-0.5">🔴</span>
+                          <div>
+                            <span className="font-extrabold text-slate-800 block">Acme Corp</span>
+                            <span className="text-[10px] text-slate-400 block font-bold">Incorrect Close Date</span>
+                            <span className="text-[10px] text-rose-600 block font-black">Forecast Impact: $420K</span>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-start gap-2">
+                          <span className="text-xs mt-0.5">🔴</span>
+                          <div>
+                            <span className="font-extrabold text-slate-800 block">Stripe</span>
+                            <span className="text-[10px] text-slate-400 block font-bold">Missing Next Step</span>
+                            <span className="text-[10px] text-rose-600 block font-black">Forecast Impact: $260K</span>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-start gap-2">
+                          <span className="text-xs mt-0.5">🟠</span>
+                          <div>
+                            <span className="font-extrabold text-slate-800 block">Adobe</span>
+                            <span className="text-[10px] text-slate-400 block font-bold">Missing Economic Buyer</span>
+                            <span className="text-[10px] text-amber-600 block font-black">Forecast Impact: $120K</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <p className="font-bold text-slate-800 pt-2 border-t border-slate-100/80">Would you like to review and fix these?</p>
+                    </div>
+                  </div>
+
+                  <div className="pl-11 flex justify-start">
+                    <button
+                      onClick={() => {
+                        setCopilotChatState("fix");
+                        setCopilotStep(1);
+                      }}
+                      className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl shadow-sm transition active:scale-[0.97] cursor-pointer"
+                    >
+                      Yes
+                    </button>
                   </div>
                 </div>
               )}
 
-              {/* 🤖 Issue 1 Content (Verizon Global) */}
-              {copilotStep >= 1 && (
+              {/* --- FIX STATE (EXISTING CARDS / FLOW) --- */}
+              {copilotChatState === "fix" && copilotStep >= 1 && (
                 <div className="flex items-start gap-3 animate-fade-in font-sans text-left">
                   <div className="w-8 h-8 rounded-lg bg-indigo-600 shrink-0 flex items-center justify-center text-white font-extrabold text-[10px]">
                     🤖
@@ -5519,69 +5842,214 @@ export function DataQualityCenter({
 
                     {/* Verizon Card */}
                     <div
-                      className={`bg-white border rounded-xl p-3.5 space-y-2 shadow-2xs text-left transition-all ${issue1Action ? "border-emerald-200 bg-emerald-50/10" : "border-red-200"}`}
+                      className={`bg-white border rounded-xl p-4.5 space-y-3.5 shadow-xs text-left transition-all ${issue1Action ? "border-emerald-250 bg-emerald-50/5" : "border-slate-200"}`}
                     >
-                      <div className="flex justify-between items-start gap-2">
+                      <div className="flex justify-between items-start gap-3">
                         <div className="space-y-0.5">
-                          <span className="font-extrabold text-slate-900 text-xs block">
+                          <span className="font-black text-slate-900 text-sm block">
                             Verizon Global Expansion
                           </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="text-[9px] font-black text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-100 uppercase tracking-wide">
+                            Critical
+                          </span>
+                          <span className="text-[9px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 uppercase tracking-wide flex items-center gap-0.5">
+                            <Sparkles className="h-2.5 w-2.5 text-emerald-600 animate-pulse" />
+                            98% Conf
+                          </span>
+                        </div>
+                      </div>
+
+                      <hr className="border-slate-100" />
+
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between text-xs font-bold text-slate-800">
+                          <span>Issue: Inaccurate Close Date</span>
                           <a
                             href="/crm/record-verizon-close-date"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-0.5 text-[9px] font-black text-indigo-600 hover:text-indigo-800 hover:underline transition"
+                            className="inline-flex items-center gap-0.5 text-[10px] font-bold text-indigo-650 hover:text-indigo-850 hover:underline transition"
                           >
                             View CRM Record <ExternalLink className="h-2.5 w-2.5" />
                           </a>
                         </div>
-                        <div className="flex flex-col items-end gap-1 shrink-0">
-                          <span className="text-[9px] font-black text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100 flex items-center gap-0.5 uppercase">
-                            <Sparkles className="h-2.5 w-2.5 text-emerald-600" />
-                            98% Confidence
-                          </span>
-                          <span className="text-[9px] font-black text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-100 uppercase">
-                            Critical Issue
-                          </span>
+
+                        {/* Comparison Row */}
+                        <div className="grid grid-cols-7 items-center gap-2 bg-slate-50/50 p-2.5 rounded-lg border border-slate-100 text-center">
+                          <div className="col-span-3 text-left space-y-0.5 pl-1">
+                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
+                              Current CRM Date
+                            </span>
+                            {isVerizonCurrentEditing ? (
+                              <div className="flex items-center gap-1 mt-0.5">
+                                <input
+                                  type="text"
+                                  value={verizonCurrentEditValue}
+                                  onChange={(e) => setVerizonCurrentEditValue(e.target.value)}
+                                  className="text-xs font-bold text-slate-800 bg-slate-100 px-1 py-0.5 border border-slate-300 rounded outline-none max-w-[90px]"
+                                />
+                                <button
+                                  onClick={() => {
+                                    setVerizonCurrentDate(verizonCurrentEditValue);
+                                    setEventLogs(prev => [
+                                      {
+                                        id: `evt-${Date.now()}`,
+                                        updateType: "Update",
+                                        objectName: "Opportunity",
+                                        field: "Close Date",
+                                        before: verizonCurrentDate,
+                                        after: verizonCurrentEditValue,
+                                        actorType: "Human",
+                                        actorName: "Kevin Chen",
+                                        ruleId: "manual-update",
+                                        issueId: "none",
+                                        timestamp: "Just now",
+                                        source: "Copilot Inline Editor",
+                                        dealName: "Verizon Global Expansion",
+                                      },
+                                      ...prev
+                                    ]);
+                                    setIsVerizonCurrentEditing(false);
+                                    toast.success("CRM Close Date field updated and saved!");
+                                  }}
+                                  className="text-emerald-700 hover:text-emerald-900 font-extrabold text-xs cursor-pointer"
+                                  title="Save CRM Field"
+                                >
+                                  ✓
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setVerizonCurrentEditValue(verizonCurrentDate);
+                                    setIsVerizonCurrentEditing(false);
+                                  }}
+                                  className="text-rose-600 hover:text-rose-800 font-extrabold text-xs cursor-pointer"
+                                  title="Cancel"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <span className="text-xs font-bold text-slate-850 line-through decoration-slate-300">
+                                  {verizonCurrentDate}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                          
+                          <div className="col-span-1 flex justify-center text-slate-400 font-bold">
+                            &rarr;
+                          </div>
+
+                          <div className="col-span-3 text-left space-y-0.5 pl-1">
+                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
+                              Proposed Date
+                            </span>
+                            {isVerizonEditing ? (
+                              <div className="flex items-center gap-1 mt-0.5">
+                                <input
+                                  type="text"
+                                  value={verizonEditValue}
+                                  onChange={(e) => setVerizonEditValue(e.target.value)}
+                                  className="text-xs font-bold text-emerald-700 bg-emerald-50 px-1 py-0.5 border border-emerald-300 rounded outline-none max-w-[90px]"
+                                />
+                                <button
+                                  onClick={() => {
+                                    setVerizonProposedDate(verizonEditValue);
+                                    setIsVerizonEditing(false);
+                                    toast.success("Proposed date updated!");
+                                  }}
+                                  className="text-emerald-700 hover:text-emerald-900 font-extrabold text-xs cursor-pointer"
+                                  title="Save"
+                                >
+                                  ✓
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setVerizonEditValue(verizonProposedDate);
+                                    setIsVerizonEditing(false);
+                                  }}
+                                  className="text-rose-600 hover:text-rose-800 font-extrabold text-xs cursor-pointer"
+                                  title="Cancel"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2 mt-0.5">
+                                <span className="text-xs font-extrabold text-emerald-600">
+                                  {verizonProposedDate}
+                                </span>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    onClick={() => {
+                                      setIssue1Action("approve");
+                                      setEventLogs(prev => [
+                                        {
+                                          id: `evt-${Date.now()}`,
+                                          updateType: "Update",
+                                          objectName: "Opportunity",
+                                          field: "Close Date",
+                                          before: verizonCurrentDate,
+                                          after: verizonProposedDate,
+                                          actorType: "Agent Suggested, Human Approved",
+                                          actorName: "Kevin Chen",
+                                          ruleId: "rule-close-date-drift",
+                                          issueId: "iss-verizon-close-date",
+                                          timestamp: "Just now",
+                                          source: "Gong transcript review",
+                                          dealName: "Verizon Global Expansion",
+                                        },
+                                        ...prev
+                                      ]);
+                                      setCopilotStep(2);
+                                      setTimeout(() => {
+                                        setCopilotStep(3);
+                                      }, 1300);
+                                      toast.success("AI close date suggestion approved!");
+                                    }}
+                                    className="text-[8px] font-black text-emerald-700 hover:text-emerald-950 bg-emerald-50 hover:bg-emerald-100 border border-emerald-250 px-1 py-0.2 rounded transition cursor-pointer"
+                                    title="Approve suggestion"
+                                  >
+                                    ✓ Approve
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      setIsVerizonEditing(true);
+                                    }}
+                                    className="text-[8px] font-black text-indigo-700 hover:text-indigo-950 bg-indigo-50 hover:bg-indigo-100 border border-indigo-250 px-1 py-0.2 rounded transition cursor-pointer"
+                                    title="Edit proposed date"
+                                  >
+                                    ✎ Edit
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Source Traceability Box */}
+                        <div className="border-l-2 border-indigo-500 pl-3 py-1 bg-slate-50/50 rounded-r-md space-y-1 text-left">
+                          <div className="flex items-center justify-between text-[9px] font-bold text-slate-400 uppercase tracking-wide">
+                            <span>Source: Gong Sync (transcript-sales-sync-2026-07-12.txt)</span>
+                            <a
+                              href="/activities/gong-transcript-verizon"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="hover:text-indigo-650 underline transition"
+                            >
+                              View Source ↗
+                            </a>
+                          </div>
+                          <p className="text-xs text-slate-655 leading-normal italic font-semibold">
+                            "Pepper Potts: We will definitely sign around late September, probably
+                            Sept 30th once our legal team finishes review."
+                          </p>
                         </div>
                       </div>
-                      <div className="text-[10px] text-indigo-600 font-bold uppercase tracking-wider">
-                        Close Date Inaccurate
-                      </div>
-                      <div className="text-[11px] text-slate-600 space-y-1">
-                        <div>
-                          <strong className="text-slate-800">Current CRM close date:</strong>{" "}
-                          <span className="line-through text-slate-400">June 30, 2026</span>
-                        </div>
-                        <div>
-                          <strong className="text-slate-800">Proposed real close date:</strong>{" "}
-                          <span className="text-emerald-600 font-bold bg-emerald-50 px-1 rounded">
-                            Sept 30, 2026
-                          </span>
-                        </div>
-                      </div>
-                      <div className="bg-slate-50 p-2 border border-slate-150 rounded font-sans text-[10px] leading-relaxed text-slate-500 mt-2">
-                        <div className="flex justify-between items-center mb-1">
-                          <span className="font-bold text-[9px] text-slate-400 uppercase tracking-wide">
-                            Source Traceability (Gong Sync):
-                          </span>
-                          <a
-                            href="/activities/gong-transcript-verizon"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-0.5 text-[9px] font-black text-indigo-650 hover:text-indigo-800 hover:underline transition"
-                          >
-                            View Source <ExternalLink className="h-2.5 w-2.5" />
-                          </a>
-                        </div>
-                        <div className="italic font-mono text-[9px] text-slate-600 bg-white p-1 border border-slate-100 rounded">
-                          transcript-sales-sync-2026-07-12.txt (Line 42)
-                        </div>
-                        <p className="mt-1">
-                          "Pepper Potts: We will definitely sign around late September, probably
-                          Sept 30th once our legal team finishes review."
-                        </p>
-                      </div>
+                    </div>
 
                       {/* Issue 1 Action Badge if actioned */}
                       {issue1Action === "approve" && (
@@ -5601,7 +6069,7 @@ export function DataQualityCenter({
                               <span className="text-slate-400">Old Value:</span> June 30, 2026
                             </div>
                             <div>
-                              <span className="text-slate-400">New Value:</span> Sept 30, 2026
+                              <span className="text-slate-400">New Value:</span> {verizonProposedDate}
                             </div>
                             <div>
                               <span className="text-slate-400">CRM Sync:</span> Completed
@@ -5635,36 +6103,147 @@ export function DataQualityCenter({
                           <span>AE Nudged — Sent Slack notification to Pepper Potts to fix.</span>
                         </div>
                       )}
-                    </div>
+                      {issue1Action === "dismiss" && (
+                        <div className="mt-2.5 p-2 bg-slate-50 border border-slate-200 text-slate-500 rounded-lg text-[10px] font-bold flex items-center gap-1.5 animate-fade-in">
+                          <X className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                          <span>Suggestion Dismissed — Signal marked as ignored.</span>
+                        </div>
+                      )}
+                      {issue1Action === "skipped" && (
+                        <div className="mt-2.5 p-2 bg-slate-50 border border-slate-200 text-slate-500 rounded-lg text-[10px] font-bold flex items-center gap-1.5 animate-fade-in">
+                          <SkipForward className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                          <span>Suggestion Skipped — Advanced to next step.</span>
+                        </div>
+                      )}
 
-                    {/* Issue 1 Action Buttons */}
-                    {issue1Action === null && (
-                      <div className="pt-2 border-t border-slate-100 flex flex-col gap-2">
-                        <button
-                          onClick={() => {
+                      {issue1Action === null && (
+                        <div className="mt-2.5 flex items-center gap-1.5 animate-fade-in">
+                          <button
+                            onClick={() => {
                             setIssue1Action("approve");
+                            setEventLogs(prev => [
+                              {
+                                id: `evt-${Date.now()}`,
+                                updateType: "Update",
+                                objectName: "Opportunity",
+                                field: "Close Date",
+                                before: verizonCurrentDate,
+                                after: verizonProposedDate,
+                                actorType: "Agent Suggested, Human Approved",
+                                actorName: "Kevin Chen",
+                                ruleId: "rule-close-date-drift",
+                                issueId: "iss-verizon-close-date",
+                                timestamp: "Just now",
+                                source: "Gong transcript review",
+                                dealName: "Verizon Global Expansion",
+                              },
+                              ...prev
+                            ]);
                             setCopilotStep(2);
                             setTimeout(() => {
                               setCopilotStep(3);
                             }, 1300);
                           }}
-                          className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="flex-1 min-w-[65px] py-2 px-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[10px] rounded-lg shadow-xs transition flex items-center justify-center gap-1 cursor-pointer"
                         >
-                          <Check className="h-3.5 w-3.5 text-white" />
-                          <span>Approve AI Suggestion</span>
+                          <span>✓ Approve</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            setIsVerizonCurrentEditing(true);
+                          }}
+                          className="flex-1 min-w-[65px] py-2 px-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-extrabold text-[10px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <span>✎ Edit Field</span>
                         </button>
                         <button
                           onClick={() => {
                             setIssue1Action("nudge");
+                            setEventLogs(prev => [
+                              {
+                                id: `evt-${Date.now()}`,
+                                updateType: "Update",
+                                objectName: "Opportunity",
+                                field: "Close Date",
+                                before: verizonCurrentDate,
+                                after: "Nudged AE",
+                                actorType: "Agent Auto-Updated",
+                                actorName: "Meeting Intelligence Agent",
+                                ruleId: "rule-close-date-drift",
+                                issueId: "iss-verizon-close-date",
+                                timestamp: "Just now",
+                                source: "Slack Integration",
+                                dealName: "Verizon Global Expansion",
+                              },
+                              ...prev
+                            ]);
                             setCopilotStep(2);
                             setTimeout(() => {
                               setCopilotStep(3);
                             }, 1300);
                           }}
-                          className="w-full py-2 bg-white hover:bg-slate-50 text-slate-700 font-extrabold text-xs rounded-xl border border-slate-200 transition flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="flex-1 min-w-[65px] py-2 px-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-extrabold text-[10px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
                         >
-                          <Send className="h-3 w-3 text-slate-500" />
-                          <span>Nudge AE to Fix</span>
+                          <span>↗ Nudge AE</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            setIssue1Action("dismiss");
+                            setEventLogs(prev => [
+                              {
+                                id: `evt-${Date.now()}`,
+                                updateType: "Update",
+                                objectName: "Opportunity",
+                                field: "Close Date",
+                                before: verizonCurrentDate,
+                                after: "Dismissed",
+                                actorType: "Human",
+                                actorName: "Kevin Chen",
+                                ruleId: "rule-close-date-drift",
+                                issueId: "iss-verizon-close-date",
+                                timestamp: "Just now",
+                                source: "Copilot Drawer",
+                                dealName: "Verizon Global Expansion",
+                              },
+                              ...prev
+                            ]);
+                            setCopilotStep(2);
+                            setTimeout(() => {
+                              setCopilotStep(3);
+                            }, 1300);
+                            toast.success("AI Close Date suggestion dismissed.");
+                          }}
+                          className="flex-1 min-w-[65px] py-2 px-2 bg-white hover:bg-slate-50 text-slate-500 border border-slate-200 font-extrabold text-[10px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <span>✕ Dismiss</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            setIssue1Action("skipped");
+                            setEventLogs(prev => [
+                              {
+                                id: `evt-${Date.now()}`,
+                                updateType: "Update",
+                                objectName: "Opportunity",
+                                field: "Close Date",
+                                before: verizonCurrentDate,
+                                after: "Skipped",
+                                actorType: "Human",
+                                actorName: "Kevin Chen",
+                                ruleId: "manual-update",
+                                issueId: "none",
+                                timestamp: "Just now",
+                                source: "Copilot Skip Action",
+                                dealName: "Verizon Global Expansion",
+                              },
+                              ...prev
+                            ]);
+                            setCopilotStep(3);
+                            toast.success("Skipped Verizon close date suggestion.");
+                          }}
+                          className="flex-1 min-w-[65px] py-2 px-2 bg-white hover:bg-slate-50 text-slate-550 border border-slate-200 font-extrabold text-[10px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <span>↷ Skip</span>
                         </button>
                       </div>
                     )}
@@ -5697,7 +6276,9 @@ export function DataQualityCenter({
                     <span>
                       {issue1Action === "approve"
                         ? "Approved Verizon AI Suggestion"
-                        : "Nudged AE for Verizon"}
+                        : issue1Action === "nudge"
+                          ? "Nudged AE for Verizon"
+                          : "Dismissed Verizon Suggestion"}
                     </span>
                   </div>
                 </div>
@@ -5710,76 +6291,214 @@ export function DataQualityCenter({
                     🤖
                   </div>
                   <div className="bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-none p-4 shadow-sm text-left max-w-[88%] space-y-3.5 w-full">
-                    <p className="text-xs font-bold text-slate-800 leading-relaxed">
-                      Here is the second data issue regarding{" "}
-                      <strong className="text-slate-900">Globex Cloud Trial</strong>:
-                    </p>
-
-                    {/* Globex Card */}
-                    <div
-                      className={`bg-white border rounded-xl p-3.5 space-y-2 shadow-2xs text-left transition-all ${issue2Action ? "border-emerald-200 bg-emerald-50/10" : "border-amber-200"}`}
+                                        <div
+                      className={`bg-white border rounded-xl p-4.5 space-y-3.5 shadow-xs text-left transition-all ${issue2Action ? "border-emerald-250 bg-emerald-50/5" : "border-amber-200"}`}
                     >
-                      <div className="flex justify-between items-start gap-2">
+                      <div className="flex justify-between items-start gap-3">
                         <div className="space-y-0.5">
-                          <span className="font-extrabold text-slate-900 text-xs block">
+                          <span className="font-black text-slate-900 text-sm block">
                             Globex Cloud Trial
                           </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="text-[9px] font-black text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-100 uppercase tracking-wide">
+                            Medium
+                          </span>
+                          <span className="text-[9px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 uppercase tracking-wide flex items-center gap-0.5">
+                            <Sparkles className="h-2.5 w-2.5 text-emerald-600 animate-pulse" />
+                            96% Conf
+                          </span>
+                        </div>
+                      </div>
+
+                      <hr className="border-slate-100" />
+
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between text-xs font-bold text-slate-800">
+                          <span>Issue: Next Steps Missing</span>
                           <a
                             href="/crm/record-globex-next-steps"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-0.5 text-[9px] font-black text-indigo-600 hover:text-indigo-800 hover:underline transition"
+                            className="inline-flex items-center gap-0.5 text-[10px] font-bold text-indigo-650 hover:text-indigo-850 hover:underline transition"
                           >
                             View CRM Record <ExternalLink className="h-2.5 w-2.5" />
                           </a>
                         </div>
-                        <div className="flex flex-col items-end gap-1 shrink-0">
-                          <span className="text-[9px] font-black text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100 flex items-center gap-0.5 uppercase">
-                            <Sparkles className="h-2.5 w-2.5 text-emerald-600" />
-                            96% Confidence
-                          </span>
-                          <span className="text-[9px] font-black text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-100 uppercase">
-                            Medium Priority
-                          </span>
+
+                        {/* Comparison Row */}
+                        <div className="grid grid-cols-7 items-center gap-2 bg-slate-50/50 p-2.5 rounded-lg border border-slate-100 text-center">
+                          <div className="col-span-3 text-left space-y-0.5 pl-1">
+                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
+                              Current CRM Next Steps
+                            </span>
+                            {isGlobexCurrentEditing ? (
+                              <div className="flex items-center gap-1 mt-0.5">
+                                <input
+                                  type="text"
+                                  value={globexCurrentEditValue}
+                                  onChange={(e) => setGlobexCurrentEditValue(e.target.value)}
+                                  className="text-xs font-bold text-slate-800 bg-slate-100 px-1 py-0.5 border border-slate-300 rounded outline-none max-w-[90px]"
+                                />
+                                <button
+                                  onClick={() => {
+                                    setGlobexCurrentSteps(globexCurrentEditValue);
+                                    setEventLogs(prev => [
+                                      {
+                                        id: `evt-${Date.now()}`,
+                                        updateType: "Update",
+                                        objectName: "Opportunity",
+                                        field: "Next Steps",
+                                        before: globexCurrentSteps,
+                                        after: globexCurrentEditValue,
+                                        actorType: "Human",
+                                        actorName: "Kevin Chen",
+                                        ruleId: "manual-update",
+                                        issueId: "none",
+                                        timestamp: "Just now",
+                                        source: "Copilot Inline Editor",
+                                        dealName: "Globex Cloud Trial",
+                                      },
+                                      ...prev
+                                    ]);
+                                    setIsGlobexCurrentEditing(false);
+                                    toast.success("CRM Next Steps field updated and saved!");
+                                  }}
+                                  className="text-emerald-700 hover:text-emerald-900 font-extrabold text-xs cursor-pointer"
+                                  title="Save CRM Field"
+                                >
+                                  ✓
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setGlobexCurrentEditValue(globexCurrentSteps);
+                                    setIsGlobexCurrentEditing(false);
+                                  }}
+                                  className="text-rose-600 hover:text-rose-800 font-extrabold text-xs cursor-pointer"
+                                  title="Cancel"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <span className="text-xs font-medium text-slate-450 italic">
+                                  {globexCurrentSteps}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                          
+                          <div className="col-span-1 flex justify-center text-slate-400 font-bold">
+                            &rarr;
+                          </div>
+
+                          <div className="col-span-3 text-left space-y-0.5 pl-1">
+                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
+                              Proposed Next Steps
+                            </span>
+                            {isGlobexEditing ? (
+                              <div className="flex items-center gap-1 mt-0.5">
+                                <input
+                                  type="text"
+                                  value={globexEditValue}
+                                  onChange={(e) => setGlobexEditValue(e.target.value)}
+                                  className="text-xs font-bold text-emerald-700 bg-emerald-50 px-1 py-0.5 border border-emerald-300 rounded outline-none max-w-[120px]"
+                                />
+                                <button
+                                  onClick={() => {
+                                    setGlobexProposedSteps(globexEditValue);
+                                    setIsGlobexEditing(false);
+                                    toast.success("Proposed next steps updated!");
+                                  }}
+                                  className="text-emerald-700 hover:text-emerald-900 font-extrabold text-xs cursor-pointer"
+                                  title="Save"
+                                >
+                                  ✓
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setGlobexEditValue(globexProposedSteps);
+                                    setIsGlobexEditing(false);
+                                  }}
+                                  className="text-rose-600 hover:text-rose-800 font-extrabold text-xs cursor-pointer"
+                                  title="Cancel"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2 mt-0.5">
+                                <span className="text-xs font-extrabold text-emerald-600 truncate max-w-[85px]" title={globexProposedSteps}>
+                                  {globexProposedSteps}
+                                </span>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    onClick={() => {
+                                      setIssue2Action("approve");
+                                      setEventLogs(prev => [
+                                        {
+                                          id: `evt-${Date.now()}`,
+                                          updateType: "Update",
+                                          objectName: "Opportunity",
+                                          field: "Next Steps",
+                                          before: globexCurrentSteps,
+                                          after: globexProposedSteps,
+                                          actorType: "Agent Suggested, Human Approved",
+                                          actorName: "Kevin Chen",
+                                          ruleId: "rule-next-steps-audit",
+                                          issueId: "iss-globex-next-steps",
+                                          timestamp: "Just now",
+                                          source: "Meeting call transcript review",
+                                          dealName: "Globex Cloud Trial",
+                                        },
+                                        ...prev
+                                      ]);
+                                      setCopilotStep(4);
+                                      setTimeout(() => {
+                                        setCopilotStep(5);
+                                      }, 1300);
+                                      toast.success("AI next steps suggestion approved!");
+                                    }}
+                                    className="text-[8px] font-black text-emerald-700 hover:text-emerald-950 bg-emerald-50 hover:bg-emerald-100 border border-emerald-250 px-1 py-0.2 rounded transition cursor-pointer"
+                                    title="Approve suggestion"
+                                  >
+                                    ✓ Approve
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      setIsGlobexEditing(true);
+                                    }}
+                                    className="text-[8px] font-black text-indigo-700 hover:text-indigo-950 bg-indigo-50 hover:bg-indigo-100 border border-indigo-250 px-1 py-0.2 rounded transition cursor-pointer"
+                                    title="Edit proposed next steps"
+                                  >
+                                    ✎ Edit
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Source Traceability Box */}
+                        <div className="border-l-2 border-indigo-500 pl-3 py-1 bg-slate-50/50 rounded-r-md space-y-1 text-left">
+                          <div className="flex items-center justify-between text-[9px] font-bold text-slate-400 uppercase tracking-wide">
+                            <span>Source: Email/Call (proposal-review-call-2026-07-15.txt)</span>
+                            <a
+                              href="/activities/proposal-review-globex"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="hover:text-indigo-655 underline transition"
+                            >
+                              View Source ↗
+                            </a>
+                          </div>
+                          <p className="text-xs text-slate-655 leading-normal italic font-semibold">
+                            "AE: I will send over the customized technical trial agreement by Monday morning."
+                          </p>
                         </div>
                       </div>
-                      <div className="text-[10px] text-indigo-600 font-bold uppercase tracking-wider">
-                        Next Steps Missing
-                      </div>
-                      <div className="text-[11px] text-slate-600 space-y-1">
-                        <div>
-                          <strong className="text-slate-800">Current CRM next steps:</strong>{" "}
-                          <span className="text-slate-400 italic">"Blank"</span>
-                        </div>
-                        <div>
-                          <strong className="text-slate-800">Proposed next steps:</strong>{" "}
-                          <span className="text-emerald-600 font-bold bg-emerald-50 px-1 rounded">
-                            Send technical trial agreement
-                          </span>
-                        </div>
-                      </div>
-                      <div className="bg-slate-50 p-2 border border-slate-150 rounded font-sans text-[10px] leading-relaxed text-slate-500 mt-2">
-                        <div className="flex justify-between items-center mb-1">
-                          <span className="font-bold text-[9px] text-slate-400 uppercase tracking-wide">
-                            Source Traceability (Email/Call):
-                          </span>
-                          <a
-                            href="/activities/proposal-review-globex"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-0.5 text-[9px] font-black text-indigo-650 hover:text-indigo-800 hover:underline transition"
-                          >
-                            View Source <ExternalLink className="h-2.5 w-2.5" />
-                          </a>
-                        </div>
-                        <div className="italic font-mono text-[9px] text-slate-600 bg-white p-1 border border-slate-100 rounded">
-                          proposal-review-call-2026-07-15.txt (Line 89)
-                        </div>
-                        <p className="mt-1">
-                          "AE: I will send over the customized technical trial agreement by Monday
-                          morning."
-                        </p>
-                      </div>
+                    </div>
 
                       {/* Issue 2 Action Badge if actioned */}
                       {issue2Action === "approve" && (
@@ -5793,17 +6512,16 @@ export function DataQualityCenter({
                               <span className="text-slate-400">Field:</span> Next Steps
                             </div>
                             <div>
+                                             <span className="text-slate-400">New Value:</span> {globexProposedSteps}
+                            </div>
+                            <div>
+                              <span className="text-slate-400">CRM Sync:</span> Completed
+                            </div>
+                            <div>
                               <span className="text-slate-400">Approved By:</span> Kevin Chen
                             </div>
                             <div>
                               <span className="text-slate-400">Old Value:</span> [Blank]
-                            </div>
-                            <div>
-                              <span className="text-slate-400">New Value:</span> Send technical
-                              trial agreement
-                            </div>
-                            <div>
-                              <span className="text-slate-400">CRM Sync:</span> Completed
                             </div>
                             <div>
                               <span className="text-slate-400">Timestamp:</span> Just now
@@ -5834,36 +6552,148 @@ export function DataQualityCenter({
                           <span>AE Nudged — Slack notification sent to AE to fill.</span>
                         </div>
                       )}
-                    </div>
+                      {issue2Action === "dismiss" && (
+                        <div className="mt-2.5 p-2 bg-slate-50 border border-slate-200 text-slate-500 rounded-lg text-[10px] font-bold flex items-center gap-1.5 animate-fade-in">
+                          <X className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                          <span>Suggestion Dismissed — Signal marked as ignored.</span>
+                        </div>
+                      )}
+                      {issue2Action === "skipped" && (
+                        <div className="mt-2.5 p-2 bg-slate-50 border border-slate-200 text-slate-500 rounded-lg text-[10px] font-bold flex items-center gap-1.5 animate-fade-in">
+                          <SkipForward className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                          <span>Suggestion Skipped — Advanced to next step.</span>
+                        </div>
+                      )}
 
                     {/* Issue 2 Action Buttons */}
                     {issue2Action === null && (
-                      <div className="pt-2 border-t border-slate-100 flex flex-col gap-2">
+                      <div className="pt-2.5 flex items-center gap-1.5 flex-wrap">
                         <button
                           onClick={() => {
                             setIssue2Action("approve");
+                            setEventLogs(prev => [
+                              {
+                                id: `evt-${Date.now()}`,
+                                updateType: "Update",
+                                objectName: "Opportunity",
+                                field: "Next Steps",
+                                before: globexCurrentSteps,
+                                after: globexProposedSteps,
+                                actorType: "Agent Suggested, Human Approved",
+                                actorName: "Kevin Chen",
+                                ruleId: "rule-next-steps-audit",
+                                issueId: "iss-globex-next-steps",
+                                timestamp: "Just now",
+                                source: "Meeting call transcript review",
+                                dealName: "Globex Cloud Trial",
+                              },
+                              ...prev
+                            ]);
                             setCopilotStep(4);
                             setTimeout(() => {
                               setCopilotStep(5);
                             }, 1300);
                           }}
-                          className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="flex-1 min-w-[65px] py-2 px-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[10px] rounded-lg shadow-xs transition flex items-center justify-center gap-1 cursor-pointer"
                         >
-                          <Check className="h-3.5 w-3.5 text-white" />
-                          <span>Approve AI Suggestion</span>
+                          <span>✓ Approve</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            setIsGlobexCurrentEditing(true);
+                          }}
+                          className="flex-1 min-w-[65px] py-2 px-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-extrabold text-[10px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <span>✎ Edit Field</span>
                         </button>
                         <button
                           onClick={() => {
                             setIssue2Action("nudge");
+                            setEventLogs(prev => [
+                              {
+                                id: `evt-${Date.now()}`,
+                                updateType: "Update",
+                                objectName: "Opportunity",
+                                field: "Next Steps",
+                                before: globexCurrentSteps,
+                                after: "Nudged AE",
+                                actorType: "Agent Auto-Updated",
+                                actorName: "Opportunity Progression Agent",
+                                ruleId: "rule-next-steps-audit",
+                                issueId: "iss-globex-next-steps",
+                                timestamp: "Just now",
+                                source: "Slack Integration",
+                                dealName: "Globex Cloud Trial",
+                              },
+                              ...prev
+                            ]);
                             setCopilotStep(4);
                             setTimeout(() => {
                               setCopilotStep(5);
                             }, 1300);
                           }}
-                          className="w-full py-2 bg-white hover:bg-slate-50 text-slate-700 font-extrabold text-xs rounded-xl border border-slate-200 transition flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="flex-1 min-w-[65px] py-2 px-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-extrabold text-[10px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
                         >
-                          <Send className="h-3 w-3 text-slate-500" />
-                          <span>Nudge AE to Fix</span>
+                          <span>↗ Nudge AE</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            setIssue2Action("dismiss");
+                            setEventLogs(prev => [
+                              {
+                                id: `evt-${Date.now()}`,
+                                updateType: "Update",
+                                objectName: "Opportunity",
+                                field: "Next Steps",
+                                before: globexCurrentSteps,
+                                after: "Dismissed",
+                                actorType: "Human",
+                                actorName: "Kevin Chen",
+                                ruleId: "rule-next-steps-audit",
+                                issueId: "iss-globex-next-steps",
+                                timestamp: "Just now",
+                                source: "Copilot Drawer",
+                                dealName: "Globex Cloud Trial",
+                              },
+                              ...prev
+                            ]);
+                            setCopilotStep(4);
+                            setTimeout(() => {
+                              setCopilotStep(5);
+                            }, 1300);
+                            toast.success("AI Next Steps suggestion dismissed.");
+                          }}
+                          className="flex-1 min-w-[65px] py-2 px-2 bg-white hover:bg-slate-50 text-slate-500 border border-slate-200 font-extrabold text-[10px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <span>✕ Dismiss</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            setIssue2Action("skipped");
+                            setEventLogs(prev => [
+                              {
+                                id: `evt-${Date.now()}`,
+                                updateType: "Update",
+                                objectName: "Opportunity",
+                                field: "Next Steps",
+                                before: globexCurrentSteps,
+                                after: "Skipped",
+                                actorType: "Human",
+                                actorName: "Kevin Chen",
+                                ruleId: "manual-update",
+                                issueId: "none",
+                                timestamp: "Just now",
+                                source: "Copilot Skip Action",
+                                dealName: "Globex Cloud Trial",
+                              },
+                              ...prev
+                            ]);
+                            setCopilotStep(5);
+                            toast.success("Skipped Globex next steps suggestion.");
+                          }}
+                          className="flex-1 min-w-[65px] py-2 px-2 bg-white hover:bg-slate-50 text-slate-500 border border-slate-200 font-extrabold text-[10px] rounded-lg transition flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <span>↷ Skip</span>
                         </button>
                       </div>
                     )}
@@ -5896,7 +6726,11 @@ export function DataQualityCenter({
                     <span>
                       {issue2Action === "approve"
                         ? "Approved Globex AI Suggestion"
-                        : "Nudged AE for Globex"}
+                        : issue2Action === "nudge"
+                          ? "Nudged AE for Globex"
+                          : issue2Action === "skipped"
+                            ? "Skipped Globex Suggestion"
+                            : "Dismissed Globex Suggestion"}
                     </span>
                   </div>
                 </div>
@@ -6183,21 +7017,37 @@ export function DataQualityCenter({
 
       {activeTab === "event-logs" &&
         (() => {
-          const filteredEventLogs = initialEventLogs.filter((log) => {
+          const filteredEventLogs = eventLogs.filter((log) => {
             if (eventLogSearchQuery.trim() !== "") {
               const q = eventLogSearchQuery.toLowerCase();
               const matchSearch =
                 log.dealName.toLowerCase().includes(q) ||
                 log.field.toLowerCase().includes(q) ||
-                log.rationale.toLowerCase().includes(q) ||
-                log.actionType.toLowerCase().includes(q);
+                log.actorName.toLowerCase().includes(q) ||
+                log.source.toLowerCase().includes(q);
               if (!matchSearch) return false;
             }
-            if (eventLogActionFilter !== "All" && log.actionType !== eventLogActionFilter) {
-              return false;
+            if (eventLogActionFilter !== "All") {
+              const mapped =
+                eventLogActionFilter === "AI Auto-Filled"
+                  ? "Agent Auto-Updated"
+                  : eventLogActionFilter === "Admin Approved"
+                    ? "Agent Suggested, Human Approved"
+                    : eventLogActionFilter === "Manual Update"
+                      ? "Human"
+                      : "";
+              if (mapped && log.actorType !== mapped) return false;
             }
-            if (eventLogActorFilter !== "All" && log.actor !== eventLogActorFilter) {
-              return false;
+            if (eventLogActorFilter !== "All") {
+              const mapped =
+                eventLogActorFilter === "AI Agent"
+                  ? "Agent Auto-Updated"
+                  : eventLogActorFilter === "Human"
+                    ? "Human"
+                    : eventLogActorFilter === "Admin"
+                      ? "Agent Suggested, Human Approved"
+                      : "";
+              if (mapped && log.actorType !== mapped) return false;
             }
             return true;
           });
@@ -6220,39 +7070,7 @@ export function DataQualityCenter({
                 </p>
               </div>
 
-              {/* Summary Chips */}
-              <div className="flex flex-wrap items-center gap-2">
-                {[
-                  {
-                    label: `${filteredEventLogs.length} Filtered Events`,
-                    color: "bg-indigo-50 text-indigo-700 border-indigo-200",
-                  },
-                  {
-                    label: "⚡ 64 AI Auto-Filled",
-                    color: "bg-emerald-50 text-emerald-700 border-emerald-200",
-                  },
-                  {
-                    label: "🤝 28 Admin Approved",
-                    color: "bg-blue-50 text-blue-700 border-blue-200",
-                  },
-                  { label: "🚫 8 Human Rejected", color: "bg-red-50 text-red-700 border-red-200" },
-                  {
-                    label: "👤 10 Manual Updates",
-                    color: "bg-slate-100 text-slate-600 border-slate-200",
-                  },
-                  {
-                    label: "📨 2 Agent Nudges",
-                    color: "bg-violet-50 text-violet-700 border-violet-200",
-                  },
-                ].map((chip) => (
-                  <span
-                    key={chip.label}
-                    className={`inline-flex items-center rounded-full border px-3 py-1 text-[10px] font-bold ${chip.color}`}
-                  >
-                    {chip.label}
-                  </span>
-                ))}
-              </div>
+
 
               {/* Search + Filters Bar */}
               <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
@@ -6309,144 +7127,100 @@ export function DataQualityCenter({
               {/* Event Log Table */}
               <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border-collapse">
+                  <table className="w-full text-left text-[11px] border-collapse table-auto">
                     <thead>
-                      <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-black text-slate-500 uppercase tracking-wider">
-                        <th className="px-4 py-3 whitespace-nowrap">Timestamp</th>
-                        <th className="px-4 py-3 whitespace-nowrap">Action / Actor</th>
-                        <th className="px-4 py-3 whitespace-nowrap">Record (Deal)</th>
-                        <th className="px-4 py-3 whitespace-nowrap">Field Changed</th>
-                        <th className="px-4 py-3 whitespace-nowrap">Data Delta (Before → After)</th>
-                        <th className="px-4 py-3 whitespace-nowrap">Agent Rationale</th>
-                        <th className="px-4 py-3 whitespace-nowrap text-right">Actions</th>
+                      <tr className="bg-slate-50 border-b border-slate-200 text-[9px] font-black text-slate-500 uppercase tracking-wider">
+                        <th className="px-3 py-3 whitespace-nowrap">Update Type</th>
+                        <th className="px-3 py-3 whitespace-nowrap">Object</th>
+                        <th className="px-3 py-3 whitespace-nowrap">Deal Name</th>
+                        <th className="px-3 py-3 whitespace-nowrap">Field</th>
+                        <th className="px-3 py-3 whitespace-nowrap">Data Delta (Before → After)</th>
+                        <th className="px-3 py-3 whitespace-nowrap">ACTOR</th>
+                        <th className="px-3 py-3 whitespace-nowrap">Agent Action</th>
+                        <th className="px-3 py-3 whitespace-nowrap">Timestamp</th>
+                        <th className="px-3 py-3 whitespace-nowrap">Source</th>
+                        <th className="px-3 py-3 whitespace-nowrap text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {filteredEventLogs.map((log) => {
-                        let badgeClass = "";
-                        let rowHoverClass = "";
-                        let actionText = "";
-                        const isRejected = log.actionType === "Human Rejected";
-                        const isNudge = log.actionType === "Agent Nudge";
+                      {filteredEventLogs.slice(0, 3).map((log) => {
+                        let typeBadgeClass = "bg-blue-100 text-blue-800 border-blue-200";
+                        if (log.updateType === "Create") typeBadgeClass = "bg-emerald-100 text-emerald-800 border-emerald-200";
+                        if (log.updateType === "Delete") typeBadgeClass = "bg-rose-100 text-rose-800 border-rose-200";
 
-                        switch (log.actionType) {
-                          case "AI Auto-Filled":
-                            badgeClass = "bg-emerald-100 text-emerald-800 border-emerald-200";
-                            rowHoverClass = "hover:bg-emerald-50/30";
-                            actionText = "⚡ Auto-Filled (AI)";
-                            break;
-                          case "Admin Approved":
-                            badgeClass = "bg-blue-100 text-blue-800 border-blue-200";
-                            rowHoverClass = "hover:bg-blue-50/30";
-                            actionText = "🤝 Admin Approved";
-                            break;
-                          case "Human Rejected":
-                            badgeClass = "bg-red-100 text-red-800 border-red-200";
-                            rowHoverClass = "hover:bg-red-50/30";
-                            actionText = "🚫 Human Rejected";
-                            break;
-                          case "Manual Update":
-                            badgeClass = "bg-slate-100 text-slate-700 border-slate-300";
-                            rowHoverClass = "hover:bg-slate-50/60";
-                            actionText = "👤 Manual Update";
-                            break;
-                          case "Agent Nudge":
-                            badgeClass = "bg-violet-100 text-violet-800 border-violet-200";
-                            rowHoverClass = "hover:bg-violet-50/30";
-                            actionText = "📨 Agent Nudged AE";
-                            break;
+                        let actorTypeBadgeClass = "bg-slate-100 text-slate-700 border-slate-300";
+                        let agentActionText = "NA";
+                        if (log.actorType === "Agent Suggested, Human Approved") {
+                          actorTypeBadgeClass = "bg-indigo-100 text-indigo-800 border-indigo-200";
+                          agentActionText = "Agent Suggested";
+                        }
+                        if (log.actorType === "Agent Auto-Updated") {
+                          actorTypeBadgeClass = "bg-emerald-100 text-emerald-800 border-emerald-250";
+                          agentActionText = "AI Autoupdated";
                         }
 
                         return (
-                          <tr key={log.id} className={`${rowHoverClass} transition-colors group`}>
-                            <td className="px-4 py-3.5 text-slate-500 font-medium whitespace-nowrap">
+                          <tr key={log.id} className="hover:bg-slate-50/50 transition-colors">
+                            <td className="px-3 py-3.5 whitespace-nowrap">
+                              <span className={`inline-flex items-center rounded border px-2 py-0.5 text-[9px] font-bold ${typeBadgeClass}`}>
+                                {log.updateType}
+                              </span>
+                            </td>
+                            <td className="px-3 py-3.5 whitespace-nowrap font-medium text-slate-750">
+                              {log.objectName === "Opportunity" ? "Deal" : log.objectName}
+                            </td>
+                            <td className="px-3 py-3.5 whitespace-nowrap font-semibold text-slate-800">
+                              {log.dealName || "--"}
+                            </td>
+                            <td className="px-3 py-3.5 whitespace-nowrap">
+                              <span className="font-mono text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200">
+                                {log.field}
+                              </span>
+                            </td>
+                            <td className="px-3 py-3.5 whitespace-nowrap">
+                              <div className="flex items-center gap-1">
+                                <span className="text-slate-400 bg-slate-100 border border-slate-200 rounded px-1.5 py-0.5 text-[10px] font-semibold line-through">
+                                  {log.before}
+                                </span>
+                                <ArrowRight className="h-3 w-3 text-slate-450 shrink-0" />
+                                <span className="text-slate-800 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5 text-[10px] font-extrabold">
+                                  {log.after}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-3 py-3.5 whitespace-nowrap font-semibold text-slate-800">
+                              {log.actorName === "Opportunity Progression Agent" ? "AI Autoupdated" : log.actorName}
+                            </td>
+                            <td className="px-3 py-3.5 whitespace-nowrap relative group">
+                              <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[9px] font-bold ${actorTypeBadgeClass} cursor-help`}>
+                                {agentActionText}
+                              </span>
+                              {agentActionText !== "NA" && (
+                                <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover:block z-30 bg-slate-900 text-white text-[9px] px-2 py-1 rounded shadow-lg border border-slate-700 font-semibold whitespace-nowrap">
+                                  Action ID: {log.ruleId || log.issueId || "N/A"}
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-3 py-3.5 text-slate-500 font-medium whitespace-nowrap">
                               <div className="flex items-center gap-1.5">
                                 <Clock className="h-3 w-3 text-slate-400 shrink-0" />
                                 {log.timestamp}
                               </div>
                             </td>
-                            <td className="px-4 py-3.5">
-                              <span
-                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-bold ${badgeClass}`}
+                            <td className="px-3 py-3.5 whitespace-nowrap text-slate-655 font-medium">
+                              {log.source}
+                            </td>
+                            <td className="px-3 py-3.5 text-right whitespace-nowrap">
+                              <button
+                                onClick={() =>
+                                  toast.success(
+                                    `${log.field} reverted back to ${log.before}`
+                                  )
+                                }
+                                className="rounded border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600 hover:bg-slate-50 hover:border-slate-350 transition cursor-pointer"
                               >
-                                {actionText}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3.5">
-                              <span className="font-bold text-slate-800">{log.dealName}</span>
-                            </td>
-                            <td className="px-4 py-3.5">
-                              <span className="font-mono text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200">
-                                {log.field}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3.5">
-                              {isNudge ? (
-                                <span className="inline-flex items-center gap-1 text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 text-[10px] font-bold">
-                                  ⚠️ {log.before}
-                                </span>
-                              ) : (
-                                <div className="flex items-center gap-1.5">
-                                  <span className="text-slate-400 bg-slate-100 border border-slate-200 rounded px-1.5 py-0.5 text-[10px] font-semibold">
-                                    {log.before}
-                                  </span>
-                                  <ArrowRight className="h-3 w-3 text-slate-400 shrink-0" />
-                                  <span
-                                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                                      isRejected
-                                        ? "text-red-600 bg-red-50 border border-red-200 line-through"
-                                        : log.actionType === "AI Auto-Filled"
-                                          ? "text-emerald-700 bg-emerald-50 border border-emerald-200"
-                                          : log.actionType === "Admin Approved"
-                                            ? "text-blue-700 bg-blue-50 border border-blue-200"
-                                            : "text-slate-700 bg-white border border-slate-300"
-                                    }`}
-                                  >
-                                    {log.after}
-                                  </span>
-                                </div>
-                              )}
-                            </td>
-                            <td className="px-4 py-3.5">
-                              <span className="text-slate-600">
-                                {log.rationale || <span className="text-slate-400 italic">--</span>}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3.5 text-right">
-                              {log.actionType === "Human Rejected" ? (
-                                <button
-                                  onClick={() =>
-                                    toast.info(
-                                      `Opening rejection review log for ${log.dealName}...`,
-                                    )
-                                  }
-                                  className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-indigo-600 hover:bg-indigo-50 hover:border-indigo-200 transition cursor-pointer"
-                                >
-                                  Review Log
-                                </button>
-                              ) : isNudge ? (
-                                <button
-                                  onClick={() =>
-                                    toast.info(
-                                      `Opening Slack message sent to AE for ${log.dealName}...`,
-                                    )
-                                  }
-                                  className="rounded-md border border-violet-200 bg-violet-50 px-2.5 py-1 text-[10px] font-semibold text-violet-700 hover:bg-violet-100 hover:border-violet-300 transition cursor-pointer"
-                                >
-                                  View Message
-                                </button>
-                              ) : (
-                                <button
-                                  onClick={() =>
-                                    toast.success(
-                                      `${log.field} reverted to ${log.before} for ${log.dealName}`,
-                                    )
-                                  }
-                                  className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition cursor-pointer"
-                                >
-                                  Revert
-                                </button>
-                              )}
+                                Revert
+                              </button>
                             </td>
                           </tr>
                         );
@@ -6454,7 +7228,7 @@ export function DataQualityCenter({
                       {filteredEventLogs.length === 0 && (
                         <tr>
                           <td
-                            colSpan={7}
+                            colSpan={12}
                             className="px-4 py-10 text-center text-slate-400 font-medium"
                           >
                             No events match the selected filters.
@@ -6468,7 +7242,7 @@ export function DataQualityCenter({
                 {/* Table Footer */}
                 <div className="border-t border-slate-100 bg-slate-50/50 px-5 py-3 flex items-center justify-between">
                   <span className="text-[10px] text-slate-400 font-medium">
-                    Showing {filteredEventLogs.length} of {initialEventLogs.length} events · Sorted
+                    Showing {Math.min(3, filteredEventLogs.length)} of {eventLogs.length} events · Sorted
                     by most recent
                   </span>
                   <div className="flex items-center gap-2">

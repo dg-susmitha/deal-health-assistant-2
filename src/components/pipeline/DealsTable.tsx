@@ -17,7 +17,7 @@ export function DealsTable({ deals, onOpenIssues, onOpenDeal, onTryAdvanceStage 
           <tr className="border-b border-border bg-muted/40 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             <th className="px-5 py-3">Deal</th>
             <th className="px-5 py-3">Stage</th>
-            <th className="px-5 py-3">Deal Updates</th>
+            <th className="px-5 py-3">Data Issues</th>
             <th className="px-5 py-3">Score</th>
             <th className="px-5 py-3">Amount</th>
             <th className="px-5 py-3">Close Date</th>
@@ -83,17 +83,17 @@ export function DealsTable({ deals, onOpenIssues, onOpenDeal, onTryAdvanceStage 
 function IssueBadge({ count, onClick }: { count: number; onClick: () => void }) {
   if (count === 0) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-250 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-400">
-        🟢 Clean
+      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50/50 border border-emerald-150 px-2 py-0.5 text-xs font-medium text-emerald-600">
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Clean
       </span>
     );
   }
   return (
     <button
       onClick={onClick}
-      className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 dark:bg-amber-950/20 dark:text-amber-400"
+      className="inline-flex items-center gap-1.5 rounded-full bg-amber-50/50 border border-amber-200 px-2 py-0.5 text-xs font-semibold text-amber-700 hover:bg-amber-100/60 transition cursor-pointer"
     >
-      🟡 {count} {count === 1 ? "AI Suggestion" : "AI Suggestions"}
+      <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" /> {count} Issue{count > 1 ? "s" : ""}
     </button>
   );
 }

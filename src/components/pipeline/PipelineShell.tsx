@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   Home,
   Rocket,
@@ -26,7 +26,10 @@ import {
   Shield,
   Bot,
   X,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DealsTable } from "@/components/pipeline/DealsTable";
 import { ResolveDrawer } from "@/components/pipeline/ResolveDrawer";
 import { DealDetailView } from "@/components/pipeline/DealDetailView";
@@ -71,6 +74,11 @@ export function PipelineShell({
   const [detailDealId, setDetailDealId] = useState<string | null>(null);
   const [stageGate, setStageGate] = useState<{ dealId: string; targetStage: Stage } | null>(null);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [carouselOpen, setCarouselOpen] = useState(false);
+  const [isReviewAllModalOpen, setIsReviewAllModalOpen] = useState(false);
+  const [carouselIndex, setCarouselIndex] = useState(0);
+  const [copilotStep, setCopilotStep] = useState<1 | 2 | 3 | 4>(1);
+  const dealsWithIssues = useMemo(() => deals.filter((d) => d.issues.length > 0), [deals]);
   const openDeal = deals.find((d) => d.id === openDealId) ?? null;
   const detailDeal = deals.find((d) => d.id === detailDealId) ?? null;
   const stageGateDeal = deals.find((d) => d.id === stageGate?.dealId) ?? null;
@@ -251,21 +259,20 @@ export function PipelineShell({
 
                   <div className="ml-auto flex flex-wrap items-center gap-3">
                     {totalIssues > 0 && (
-                      <div className="flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50/50 pl-3 pr-2 py-0.5 text-[11px] font-medium text-indigo-950 dark:border-indigo-900/30 dark:bg-indigo-950/20">
+                      <div className="flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50/50 pl-3 pr-2 py-0.5 text-[11px] font-medium text-indigo-955 dark:border-indigo-900/30 dark:bg-indigo-950/20">
                         <span className="flex items-center gap-1 shrink-0 font-semibold text-indigo-750 dark:text-indigo-400">
                           <span>🤖</span>
-                          <span>5 opportunities need attention</span>
+                          <span>45 opportunities need attention</span>
                         </span>
                         <span className="h-3.5 w-px bg-indigo-200/80 dark:bg-indigo-800" />
-                        <span className="text-slate-500 text-[10px]">Review: 3m</span>
+                        <span className="text-slate-500 text-[10px] font-semibold text-rose-700 dark:text-rose-400">30 critical issues</span>
                         <span className="h-3.5 w-px bg-indigo-200/80 dark:bg-indigo-800" />
-                        <span className="text-amber-700 font-semibold text-[10px] dark:text-amber-500">
-                          +$2.1M
-                        </span>
                         <button
                           type="button"
-                          onClick={() => setCommandOpen(true)}
-                          className="ml-1 rounded-full bg-indigo-600 px-2.5 py-1 text-[10px] font-semibold text-white shadow-sm hover:bg-indigo-750 active:scale-[0.97]"
+                          onClick={() => {
+                            setIsReviewAllModalOpen(true);
+                          }}
+                          className="ml-1 rounded-full bg-indigo-600 px-2.5 py-1 text-[10px] font-semibold text-white shadow-sm hover:bg-indigo-750 active:scale-[0.97] cursor-pointer"
                         >
                           Review All
                         </button>
@@ -683,6 +690,7 @@ export function PipelineShell({
       {detailDeal && (
         <DealDetailView
           deal={detailDeal}
+          allDeals={deals}
           onClose={() => setDetailDealId(null)}
           onTryAdvanceStage={tryAdvanceStage}
         />
@@ -704,12 +712,109 @@ export function PipelineShell({
         }}
       />
 
+      {/* Data Health Modal for Review All */}
+      <Dialog open={isReviewAllModalOpen} onOpenChange={setIsReviewAllModalOpen}>
+        <DialogContent className="max-w-[95vw] sm:max-w-6xl gap-4 border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl rounded-2xl dark:border-slate-800 dark:bg-slate-900 text-slate-900 text-left max-h-[90vh] overflow-y-auto">
+          <DataQualityCenter showOnlyDataHealth={true} />
+        </DialogContent>
+      </Dialog>
+
       <CommandCenter
         open={commandOpen}
         onOpenChange={setCommandOpen}
         deals={deals}
         onAcceptIssue={handleAccept}
       />
+
+      {/* Carousel Modal for reviewing all issues */}
+      <Dialog open={carouselOpen} onOpenChange={setCarouselOpen}>
+        <DialogContent className="max-w-2xl gap-4 border border-slate-200 bg-white p-6 shadow-2xl rounded-2xl dark:border-slate-800 dark:bg-slate-900 text-slate-900 text-left">
+          <DialogHeader>
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-100 px-2 py-0.5 rounded dark:bg-slate-800 dark:text-slate-300">
+                Data Issue Review • Opportunity {carouselIndex + 1} of {dealsWithIssues.length}
+              </span>
+              <span className="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full dark:bg-rose-950/30 dark:text-rose-400">
+                {dealsWithIssues[carouselIndex]?.issues.length} Issues Found
+              </span>
+            </div>
+            <DialogTitle className="text-xl font-black text-slate-900 dark:text-white mt-2">
+              Reviewing: {dealsWithIssues[carouselIndex]?.name}
+            </DialogTitle>
+          </DialogHeader>
+
+          {dealsWithIssues[carouselIndex] && (
+            <div className="space-y-4 py-2">
+              <div className="rounded-xl border border-slate-150 bg-slate-50/50 p-4 space-y-3 dark:border-slate-800 dark:bg-slate-950/20">
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Active Suggestions</p>
+                <div className="space-y-2 max-h-[220px] overflow-y-auto">
+                  {dealsWithIssues[carouselIndex].issues.map((issue) => (
+                    <div key={issue.id} className="flex flex-col gap-2 p-3 bg-white border border-slate-250 rounded-xl shadow-xs dark:bg-slate-900 dark:border-slate-800">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1">
+                          <Sparkles className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                          {issue.title}
+                        </span>
+                        <span className="text-[10px] font-medium text-slate-400">
+                          {issue.category}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-650 dark:text-slate-455">{issue.description}</p>
+                      
+                      <div className="flex items-center gap-2 mt-1 justify-between">
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full dark:bg-emerald-950/20 dark:text-emerald-400">
+                          92% Confidence
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => {
+                              handleAccept(dealsWithIssues[carouselIndex].id, issue, issue.value);
+                            }}
+                            className="bg-indigo-650 hover:bg-indigo-755 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg shadow-sm transition active:scale-[0.97] cursor-pointer"
+                          >
+                            Approve Update
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Navigation Controls */}
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  onClick={() => setCarouselIndex((prev) => Math.max(0, prev - 1))}
+                  disabled={carouselIndex === 0}
+                  className="flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-slate-850 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+                >
+                  <ChevronLeft className="h-4 w-4" /> Previous
+                </button>
+
+                <div className="flex gap-1.5">
+                  {dealsWithIssues.map((_, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setCarouselIndex(idx)}
+                      className={`h-2 w-2 rounded-full transition-all ${
+                        carouselIndex === idx ? "bg-indigo-600 w-4" : "bg-slate-200 hover:bg-slate-350"
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                <button
+                  onClick={() => setCarouselIndex((prev) => Math.min(dealsWithIssues.length - 1, prev + 1))}
+                  disabled={carouselIndex === dealsWithIssues.length - 1}
+                  className="flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-850 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+                >
+                  Next <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* CRITICAL ISSUES RESOLUTION SIDEBAR ("FIX NOW") */}
       {isFixNowSidebarOpen && (
@@ -720,338 +825,502 @@ export function PipelineShell({
           />
 
           <div className="absolute inset-y-0 right-0 pl-10 max-w-full flex">
-            <div className="w-screen max-w-md bg-white shadow-2xl border-l border-slate-200 flex flex-col justify-between animate-slide-left">
+            <div className="w-screen max-w-md bg-slate-50 shadow-2xl border-l border-slate-200 flex flex-col justify-between animate-slide-left">
               {/* Header */}
-              <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+              <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-white">
                 <div className="space-y-0.5 text-left">
-                  <span className="text-[9px] font-black uppercase tracking-wider text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-100">
-                    Fix Now Mode
+                  <span className="text-[9px] font-black uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-150">
+                    AI Copilot Mode
                   </span>
                   <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5 mt-1">
-                    <span>Critical Issues Resolution</span>
+                    <span>Forecast Risk Assistant</span>
                   </h2>
                 </div>
                 <button
-                  onClick={() => setIsFixNowSidebarOpen(false)}
+                  onClick={() => {
+                    setIsFixNowSidebarOpen(false);
+                    setCopilotStep(1);
+                  }}
                   className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
                 >
                   <X className="h-4.5 w-4.5" />
                 </button>
               </div>
-              {/* Bulk action selection header */}
-              <div className="bg-slate-50 px-5 py-3 border-b border-slate-150 flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-500">Bulk AE Operations</span>
-                <button
-                  onClick={() => {
-                    const allAes = ["Alex Anderson", "Heather Duncan", "Jack Newman"];
-                    const unnudged = allAes.filter((ae) => !nudgedAes.includes(ae));
-                    if (unnudged.length === 0) {
-                      toast.info("All selected AEs are already nudged.");
-                      return;
-                    }
-                    setNudgedAes((prev) => [...prev, ...unnudged]);
-                    toast.success(`Sent Slack bulk nudges to: ${unnudged.join(", ")}!`);
-                  }}
-                  className="rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[10px] px-3 py-1 shadow-sm transition"
-                >
-                  Bulk Nudge (Slack)
-                </button>
-              </div>
 
-              {/* List of 4 issues sorted by priority */}
+              {/* Chat View / Issue List */}
               <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                {/* 1. Incorrect Close Date (Critical) */}
-                <div className="rounded-xl border border-rose-200 bg-rose-50/10 p-4 space-y-3 text-left">
-                  <div className="flex justify-between items-start">
-                    <div className="flex items-center gap-2">
-                      <div className="w-3.5 h-3.5 shrink-0" />{" "}
-                      {/* Spacer to align with checkboxed cards */}
-                      <span className="text-[9px] bg-red-100 text-red-700 font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider border border-red-200">
-                        🚨 Critical Priority
-                      </span>
-                    </div>
-                    <span className="text-[10px] font-bold text-slate-400">Mary Bell Team</span>
-                  </div>
-
-                  <div className="space-y-1 text-xs">
-                    <span className="text-[10px] font-black text-slate-400 uppercase block tracking-tight">
-                      Deal Name
-                    </span>
-                    <span className="font-extrabold text-slate-800 block text-sm">
-                      Acme Corp — Expansion Opportunity
-                    </span>
-
-                    {/* Source & Confidence */}
-                    <div className="flex gap-2 pt-1">
-                      <span className="text-[9px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-250 px-1.5 py-0.5 rounded">
-                        94% Confidence
-                      </span>
-                      <span className="text-[9px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded">
-                        Source: Chorus Transcript
-                      </span>
-                    </div>
-
-                    {/* Editable field grid */}
-                    <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 mt-2">
-                      <div>
-                        <span className="text-[9px] font-black text-slate-400 uppercase block mb-1">
-                          CRM Value
-                        </span>
-                        <span className="text-slate-500 font-bold block line-through bg-slate-100 p-2 rounded text-center">
-                          July 30, 2026
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[9px] font-black text-indigo-500 uppercase block mb-1">
-                          AI Suggested Value (Edit)
-                        </span>
-                        <input
-                          type="text"
-                          value={editableCloseDate}
-                          onChange={(e) => setEditableCloseDate(e.target.value)}
-                          className="w-full text-center text-xs font-bold text-emerald-700 border border-emerald-300 bg-emerald-50/20 p-2 rounded focus:ring-1 focus:ring-emerald-500 outline-none"
-                        />
+                {/* Step 1: Greeting & Initial Query */}
+                {copilotStep >= 1 && (
+                  <div className="space-y-3.5">
+                    {/* Agent Bubble */}
+                    <div className="flex gap-2.5 items-start text-left">
+                      <span className="text-lg bg-indigo-100 p-2 rounded-xl shrink-0">🤖</span>
+                      <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-none p-3.5 shadow-2xs max-w-[85%] text-xs font-semibold text-slate-750 leading-relaxed">
+                        Hello Kevin 👋 I've finished analyzing the CRM data behind this forecast.
+                        <br /><br />
+                        Forecast Confidence: <span className="text-indigo-650 font-black">83%</span>. I found <span className="text-rose-600 font-black">3 critical data quality issues</span> that could potentially impact <span className="font-extrabold text-slate-850">$0.8M</span> of forecasted revenue. Would you like me to explain what's driving these issues?
                       </div>
                     </div>
-                  </div>
 
-                  {/* Evidence quote */}
-                  <div className="bg-white p-2.5 rounded border border-slate-200 text-[10px] italic text-slate-650 leading-normal font-semibold">
-                    "We plan to finalize this evaluation by mid-September, likely pushing our
-                    contract signing to September 15th." (Scraped from Chorus Gong transcript)
-                  </div>
-
-                  {/* Actions */}
-                  <div className="flex items-center gap-2 pt-1.5">
-                    {incorrectCloseDateStatus === "pending" ? (
-                      <>
+                    {/* Step 1 User Option Buttons */}
+                    {copilotStep === 1 && (
+                      <div className="flex gap-2 justify-end pl-10">
                         <button
-                          onClick={() => {
-                            setIncorrectCloseDateStatus("approved");
-                            toast.success(
-                              `Close date updated to ${editableCloseDate} successfully!`,
-                            );
-                          }}
-                          className="flex-1 rounded bg-slate-900 hover:bg-slate-850 text-white font-bold text-[10px] py-1.5 shadow transition"
+                          onClick={() => setCopilotStep(2)}
+                          className="bg-indigo-600 hover:bg-indigo-750 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm transition active:scale-[0.97] cursor-pointer"
                         >
-                          Save & Approve Fix
+                          Yes, explain issues
                         </button>
                         <button
-                          onClick={() => {
-                            setIncorrectCloseDateStatus("rejected");
-                            toast.error("AI suggested close date inference rejected.");
-                          }}
-                          className="rounded border border-slate-200 bg-white hover:bg-slate-50 font-bold text-[10px] px-3 py-1.5 text-slate-600 transition"
+                          onClick={() => setCopilotStep(4)}
+                          className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl shadow-2xs transition active:scale-[0.97] cursor-pointer"
                         >
-                          Reject
+                          Fix issues
                         </button>
-                      </>
-                    ) : incorrectCloseDateStatus === "approved" ? (
-                      <span className="text-[10px] bg-emerald-50 text-emerald-700 font-black border border-emerald-200 px-2 py-1.5 rounded w-full text-center block">
-                        ✅ Suggestion Approved & Synced ({editableCloseDate})
-                      </span>
-                    ) : (
-                      <span className="text-[10px] bg-slate-100 text-slate-500 font-black border border-slate-200 px-2 py-1.5 rounded w-full text-center block">
-                        ❌ Inference Rejected (Kept July 30)
-                      </span>
+                      </div>
                     )}
                   </div>
-                </div>
+                )}
 
-                {/* 2. Missing Close Date (Critical) */}
-                <div className="rounded-xl border border-rose-200 bg-rose-50/10 p-4 space-y-3 text-left">
-                  <div className="flex justify-between items-start">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={selectedNudgeIssues.includes("issue-2")}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setSelectedNudgeIssues((prev) => [...prev, "issue-2"]);
-                          } else {
-                            setSelectedNudgeIssues((prev) => prev.filter((i) => i !== "issue-2"));
-                          }
-                        }}
-                        className="rounded border-rose-300 text-rose-600 focus:ring-rose-500 h-3.5 w-3.5"
-                      />
-                      <span className="text-[9px] bg-red-100 text-red-700 font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider border border-red-200">
-                        🚨 Critical Priority
-                      </span>
+                {/* Step 2: Show Breakdown Explanation */}
+                {copilotStep >= 2 && (
+                  <div className="space-y-3.5">
+                    {/* User Message */}
+                    <div className="flex justify-end pr-1 text-left">
+                      <div className="bg-indigo-605 text-white rounded-2xl rounded-tr-none p-3 shadow-2xs max-w-[80%] text-xs font-extrabold">
+                        Yes, explain issues
+                      </div>
                     </div>
-                    <span className="text-[10px] font-bold text-slate-400 font-black">
-                      AE: Alex Anderson
-                    </span>
-                  </div>
 
-                  <div className="text-xs space-y-1">
-                    <span className="text-[9px] font-black text-slate-400 uppercase block">
-                      Deal Name
-                    </span>
-                    <span className="font-extrabold text-slate-800 block">
-                      Globex Deal Opportunity
-                    </span>
-
-                    <div className="flex gap-2 pt-1">
-                      <span className="text-[9px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded">
-                        Missing Close Date field
-                      </span>
+                    {/* Agent Bubble */}
+                    <div className="flex gap-2.5 items-start text-left">
+                      <span className="text-lg bg-indigo-100 p-2 rounded-xl shrink-0">🤖</span>
+                      <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-none p-3.5 shadow-2xs max-w-[85%] text-xs font-semibold text-slate-750 leading-relaxed">
+                        Here's what I found:
+                        <ul className="mt-2 space-y-1.5 list-disc pl-4 font-bold text-slate-800">
+                          <li>80% of the impacted revenue comes from Enterprise Expansion opportunities.</li>
+                          <li>2 of the 3 affected opportunities belong to the West Enterprise team.</li>
+                          <li>The most common issue is Incorrect Close Date in all 2 of the deals.</li>
+                        </ul>
+                      </div>
                     </div>
-                    <p className="text-[10px] text-slate-550 leading-relaxed font-semibold pt-1">
-                      This opportunity has progressed to the Proposal stage but is missing a close
-                      date commitment.
-                    </p>
-                  </div>
 
-                  <div className="pt-1.5 flex justify-end">
-                    {nudgedAes.includes("Alex Anderson") ? (
-                      <span className="text-[10px] bg-slate-100 text-slate-500 border border-slate-200 px-2.5 py-1 rounded font-black w-full text-center">
-                        Slack Nudged! ✅
-                      </span>
-                    ) : (
+                    {/* Step 2 User Option Buttons */}
+                    {copilotStep === 2 && (
+                      <div className="flex justify-end pl-10">
+                        <button
+                          onClick={() => setCopilotStep(3)}
+                          className="bg-indigo-600 hover:bg-indigo-750 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm transition active:scale-[0.97] cursor-pointer"
+                        >
+                          Show Impacted Opportunities
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Step 3: Breakdown Priority List */}
+                {copilotStep >= 3 && (
+                  <div className="space-y-3.5">
+                    {/* User Message */}
+                    {copilotStep > 3 && (
+                      <div className="flex justify-end pr-1 text-left">
+                        <div className="bg-indigo-605 text-white rounded-2xl rounded-tr-none p-3 shadow-2xs max-w-[80%] text-xs font-extrabold">
+                          Show Impacted Opportunities
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Agent Bubble */}
+                    {copilotStep >= 3 && (
+                      <div className="flex gap-2.5 items-start text-left">
+                        <span className="text-lg bg-indigo-100 p-2 rounded-xl shrink-0">🤖</span>
+                        <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-none p-3.5 shadow-2xs max-w-[85%] text-xs font-semibold text-slate-750 leading-relaxed space-y-3">
+                          <p>I've prioritized the affected opportunities by forecast impact.</p>
+                          
+                          <p className="font-bold text-slate-900 border-b border-slate-100 pb-1.5">Here's the breakdown:</p>
+                          
+                          <div className="space-y-2.5 pt-0.5">
+                            <div className="flex items-start gap-2">
+                              <span className="text-xs mt-0.5">🔴</span>
+                              <div>
+                                <span className="font-extrabold text-slate-800 block text-xs">Acme Corp</span>
+                                <span className="text-[10px] text-slate-400 block font-bold">Incorrect Close Date</span>
+                                <span className="text-[10px] text-rose-600 block font-black">Forecast Impact: $420K</span>
+                              </div>
+                            </div>
+                            
+                            <div className="flex items-start gap-2">
+                              <span className="text-xs mt-0.5">🔴</span>
+                              <div>
+                                <span className="font-extrabold text-slate-800 block text-xs">Stripe</span>
+                                <span className="text-[10px] text-slate-400 block font-bold">Missing Next Step</span>
+                                <span className="text-[10px] text-rose-600 block font-black">Forecast Impact: $260K</span>
+                              </div>
+                            </div>
+                            
+                            <div className="flex items-start gap-2">
+                              <span className="text-xs mt-0.5">🟠</span>
+                              <div>
+                                <span className="font-extrabold text-slate-800 block text-xs">Adobe</span>
+                                <span className="text-[10px] text-slate-400 block font-bold">Missing Economic Buyer</span>
+                                <span className="text-[10px] text-amber-600 block font-black">Forecast Impact: $120K</span>
+                              </div>
+                            </div>
+                          </div>
+                          
+                          <p className="font-bold text-slate-800 pt-1.5 border-t border-slate-100">Would you like to review and fix these?</p>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Step 3 User Option Buttons */}
+                    {copilotStep === 3 && (
+                      <div className="flex justify-end pl-10">
+                        <button
+                          onClick={() => setCopilotStep(4)}
+                          className="bg-indigo-600 hover:bg-indigo-750 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition active:scale-[0.97] cursor-pointer"
+                        >
+                          Yes
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Step 4: Existing message card layout */}
+                {copilotStep === 4 && (
+                  <div className="space-y-4 text-left">
+                    {/* User Confirmation Bubble */}
+                    <div className="flex justify-end pr-1">
+                      <div className="bg-indigo-605 text-white rounded-2xl rounded-tr-none p-3 shadow-2xs max-w-[80%] text-xs font-extrabold">
+                        Yes
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3.5 mb-2">
+                      <p className="text-xs font-semibold text-indigo-950 flex items-center gap-1.5">
+                        <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
+                        <span>Showing list of active data suggestions:</span>
+                      </p>
+                    </div>
+
+                    {/* Bulk Action Subhead */}
+                    <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                      <span className="font-bold text-slate-500 text-xs">Bulk Operations</span>
                       <button
                         onClick={() => {
-                          setNudgedAes((prev) => [...prev, "Alex Anderson"]);
-                          toast.success("Slack notification sent to Alex Anderson!");
-                        }}
-                        className="rounded bg-slate-900 hover:bg-slate-850 text-white font-bold text-[10px] px-3.5 py-1.5 shadow-sm transition"
-                      >
-                        Nudge AE (Slack)
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* 3. Next Step Missing (Medium) */}
-                <div className="rounded-xl border border-slate-200 bg-slate-50/30 p-4 space-y-3 text-left">
-                  <div className="flex justify-between items-start">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={selectedNudgeIssues.includes("issue-3")}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setSelectedNudgeIssues((prev) => [...prev, "issue-3"]);
-                          } else {
-                            setSelectedNudgeIssues((prev) => prev.filter((i) => i !== "issue-3"));
+                          const allAes = ["Alex Anderson", "Heather Duncan", "Jack Newman"];
+                          const unnudged = allAes.filter((ae) => !nudgedAes.includes(ae));
+                          if (unnudged.length === 0) {
+                            toast.info("All selected AEs are already nudged.");
+                            return;
                           }
+                          setNudgedAes((prev) => [...prev, ...unnudged]);
+                          toast.success(`Sent Slack bulk nudges to: ${unnudged.join(", ")}!`);
                         }}
-                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 h-3.5 w-3.5"
-                      />
-                      <span className="text-[9px] bg-amber-100 text-amber-700 font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider border border-amber-200">
-                        🟠 Medium Priority
-                      </span>
-                    </div>
-                    <span className="text-[10px] font-bold text-slate-400 font-black">
-                      AE: Heather Duncan
-                    </span>
-                  </div>
-
-                  <div className="text-xs space-y-1">
-                    <span className="text-[9px] font-black text-slate-400 uppercase block">
-                      Deal Name
-                    </span>
-                    <span className="font-extrabold text-slate-800 block">
-                      Umbrella Corp Deal Expansion
-                    </span>
-
-                    <div className="flex gap-2 pt-1">
-                      <span className="text-[9px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded">
-                        Next Step Field is Empty
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-slate-550 leading-relaxed font-semibold pt-1">
-                      Umbrella Corp deal is moving through Negotiation without a clear next action
-                      step.
-                    </p>
-                  </div>
-
-                  <div className="pt-1.5 flex justify-end">
-                    {nudgedAes.includes("Heather Duncan") ? (
-                      <span className="text-[10px] bg-slate-100 text-slate-500 border border-slate-200 px-2.5 py-1 rounded font-black w-full text-center">
-                        Slack Nudged! ✅
-                      </span>
-                    ) : (
-                      <button
-                        onClick={() => {
-                          setNudgedAes((prev) => [...prev, "Heather Duncan"]);
-                          toast.success("Slack notification sent to Heather Duncan!");
-                        }}
-                        className="rounded bg-slate-900 hover:bg-slate-855 text-white font-bold text-[10px] px-3.5 py-1.5 shadow-sm transition"
+                        className="rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[10px] px-3 py-1 shadow-sm transition cursor-pointer"
                       >
-                        Nudge AE (Slack)
+                        Bulk Nudge (Slack)
                       </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* 4. Next Step Missing (Medium) */}
-                <div className="rounded-xl border border-slate-200 bg-slate-50/30 p-4 space-y-3 text-left">
-                  <div className="flex justify-between items-start">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={selectedNudgeIssues.includes("issue-4")}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setSelectedNudgeIssues((prev) => [...prev, "issue-4"]);
-                          } else {
-                            setSelectedNudgeIssues((prev) => prev.filter((i) => i !== "issue-4"));
-                          }
-                        }}
-                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 h-3.5 w-3.5"
-                      />
-                      <span className="text-[9px] bg-amber-100 text-amber-700 font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider border border-amber-200">
-                        🟠 Medium Priority
-                      </span>
                     </div>
-                    <span className="text-[10px] font-bold text-slate-400 font-black">
-                      AE: Jack Newman
-                    </span>
-                  </div>
 
-                  <div className="text-xs space-y-1">
-                    <span className="text-[9px] font-black text-slate-400 uppercase block">
-                      Deal Name
-                    </span>
-                    <span className="font-extrabold text-slate-800 block">
-                      Initech Opportunity Expansion
-                    </span>
+                    {/* 1. Incorrect Close Date (Critical) */}
+                    <div className="rounded-xl border border-rose-200 bg-rose-50/10 p-4 space-y-3 text-left">
+                      <div className="flex justify-between items-start">
+                        <div className="flex items-center gap-2">
+                          <div className="w-3.5 h-3.5 shrink-0" />
+                          <span className="text-[9px] bg-red-100 text-red-700 font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider border border-red-200">
+                            🚨 Critical Priority
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-bold text-slate-400">Mary Bell Team</span>
+                      </div>
 
-                    <div className="flex gap-2 pt-1">
-                      <span className="text-[9px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded">
-                        Next Step Field is Empty
-                      </span>
+                      <div className="space-y-1 text-xs">
+                        <span className="text-[10px] font-black text-slate-400 uppercase block tracking-tight">
+                          Deal Name
+                        </span>
+                        <span className="font-extrabold text-slate-800 block text-sm">
+                          Acme Corp — Expansion Opportunity
+                        </span>
+
+                        {/* Source & Confidence */}
+                        <div className="flex gap-2 pt-1">
+                          <span className="text-[9px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-250 px-1.5 py-0.5 rounded">
+                            94% Confidence
+                          </span>
+                          <span className="text-[9px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded">
+                            Source: Chorus Transcript
+                          </span>
+                        </div>
+
+                        {/* Editable field grid */}
+                        <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 mt-2">
+                          <div>
+                            <span className="text-[9px] font-black text-slate-400 uppercase block mb-1">
+                              CRM Value
+                            </span>
+                            <span className="text-slate-500 font-bold block line-through bg-slate-100 p-2 rounded text-center">
+                              July 30, 2026
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-[9px] font-black text-indigo-500 uppercase block mb-1">
+                              AI Suggested Value (Edit)
+                            </span>
+                            <input
+                              type="text"
+                              value={editableCloseDate}
+                              onChange={(e) => setEditableCloseDate(e.target.value)}
+                              className="w-full text-center text-xs font-bold text-emerald-700 border border-emerald-300 bg-emerald-50/20 p-2 rounded focus:ring-1 focus:ring-emerald-500 outline-none"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Evidence quote */}
+                      <div className="bg-white p-2.5 rounded border border-slate-200 text-[10px] italic text-slate-650 leading-normal font-semibold">
+                        "We plan to finalize this evaluation by mid-September, likely pushing our
+                        contract signing to September 15th." (Scraped from Chorus Gong transcript)
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex items-center gap-2 pt-1.5">
+                        {incorrectCloseDateStatus === "pending" ? (
+                          <>
+                            <button
+                              onClick={() => {
+                                setIncorrectCloseDateStatus("approved");
+                                toast.success(
+                                  `Close date updated to ${editableCloseDate} successfully!`,
+                                );
+                              }}
+                              className="flex-1 rounded bg-slate-900 hover:bg-slate-855 text-white font-bold text-[10px] py-1.5 shadow transition cursor-pointer"
+                            >
+                              Save & Approve Fix
+                            </button>
+                            <button
+                              onClick={() => {
+                                setIncorrectCloseDateStatus("rejected");
+                                toast.error("AI suggested close date inference rejected.");
+                              }}
+                              className="rounded border border-slate-200 bg-white hover:bg-slate-50 font-bold text-[10px] px-3 py-1.5 text-slate-600 transition cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                          </>
+                        ) : incorrectCloseDateStatus === "approved" ? (
+                          <span className="text-[10px] bg-emerald-50 text-emerald-700 font-black border border-emerald-200 px-2 py-1.5 rounded w-full text-center block">
+                            ✅ Suggestion Approved & Synced ({editableCloseDate})
+                          </span>
+                        ) : (
+                          <span className="text-[10px] bg-slate-100 text-slate-500 font-black border border-slate-200 px-2 py-1.5 rounded w-full text-center block">
+                            ❌ Inference Rejected (Kept July 30)
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <p className="text-[10px] text-slate-550 leading-relaxed font-semibold pt-1">
-                      Initech opportunity is stagnant in Negotiation without Next Step commitments.
-                    </p>
-                  </div>
 
-                  <div className="pt-1.5 flex justify-end">
-                    {nudgedAes.includes("Jack Newman") ? (
-                      <span className="text-[10px] bg-slate-100 text-slate-500 border border-slate-200 px-2.5 py-1 rounded font-black w-full text-center">
-                        Slack Nudged! ✅
-                      </span>
-                    ) : (
-                      <button
-                        onClick={() => {
-                          setNudgedAes((prev) => [...prev, "Jack Newman"]);
-                          toast.success("Slack notification sent to Jack Newman!");
-                        }}
-                        className="rounded bg-slate-900 hover:bg-slate-855 text-white font-bold text-[10px] px-3.5 py-1.5 shadow-sm transition"
-                      >
-                        Nudge AE (Slack)
-                      </button>
-                    )}
+                    {/* 2. Missing Close Date (Critical) */}
+                    <div className="rounded-xl border border-rose-200 bg-rose-50/10 p-4 space-y-3 text-left">
+                      <div className="flex justify-between items-start">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={selectedNudgeIssues.includes("issue-2")}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedNudgeIssues((prev) => [...prev, "issue-2"]);
+                              } else {
+                                setSelectedNudgeIssues((prev) => prev.filter((i) => i !== "issue-2"));
+                              }
+                            }}
+                            className="rounded border-rose-300 text-rose-600 focus:ring-rose-500 h-3.5 w-3.5 cursor-pointer"
+                          />
+                          <span className="text-[9px] bg-red-100 text-red-700 font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider border border-red-200">
+                            🚨 Critical Priority
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-bold text-slate-400 font-black">
+                          AE: Alex Anderson
+                        </span>
+                      </div>
+
+                      <div className="text-xs space-y-1">
+                        <span className="text-[9px] font-black text-slate-400 uppercase block">
+                          Deal Name
+                        </span>
+                        <span className="font-extrabold text-slate-800 block">
+                          Globex Deal Opportunity
+                        </span>
+
+                        <div className="flex gap-2 pt-1">
+                          <span className="text-[9px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded">
+                            Missing Close Date field
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-slate-550 leading-relaxed font-semibold pt-1">
+                          This opportunity has progressed to the Proposal stage but is missing a close
+                          date commitment.
+                        </p>
+                      </div>
+
+                      <div className="pt-1.5 flex justify-end">
+                        {nudgedAes.includes("Alex Anderson") ? (
+                          <span className="text-[10px] bg-slate-100 text-slate-500 border border-slate-200 px-2.5 py-1 rounded font-black w-full text-center">
+                            Slack Nudged! ✅
+                          </span>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              setNudgedAes((prev) => [...prev, "Alex Anderson"]);
+                              toast.success("Slack notification sent to Alex Anderson!");
+                            }}
+                            className="rounded bg-slate-900 hover:bg-slate-855 text-white font-bold text-[10px] px-3.5 py-1.5 shadow-sm transition cursor-pointer"
+                          >
+                            Nudge AE (Slack)
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* 3. Next Step Missing (Medium) */}
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/30 p-4 space-y-3 text-left">
+                      <div className="flex justify-between items-start">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={selectedNudgeIssues.includes("issue-3")}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedNudgeIssues((prev) => [...prev, "issue-3"]);
+                              } else {
+                                setSelectedNudgeIssues((prev) => prev.filter((i) => i !== "issue-3"));
+                              }
+                            }}
+                            className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 h-3.5 w-3.5 cursor-pointer"
+                          />
+                          <span className="text-[9px] bg-amber-100 text-amber-700 font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider border border-amber-200">
+                            🟠 Medium Priority
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-bold text-slate-400 font-black">
+                          AE: Heather Duncan
+                        </span>
+                      </div>
+
+                      <div className="text-xs space-y-1">
+                        <span className="text-[9px] font-black text-slate-400 uppercase block">
+                          Deal Name
+                        </span>
+                        <span className="font-extrabold text-slate-800 block">
+                          Umbrella Corp Deal Expansion
+                        </span>
+
+                        <div className="flex gap-2 pt-1">
+                          <span className="text-[9px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded">
+                            Next Step Field is Empty
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-slate-550 leading-relaxed font-semibold pt-1">
+                          Umbrella Corp deal is moving through Negotiation without a clear next action
+                          step.
+                        </p>
+                      </div>
+
+                      <div className="pt-1.5 flex justify-end">
+                        {nudgedAes.includes("Heather Duncan") ? (
+                          <span className="text-[10px] bg-slate-100 text-slate-500 border border-slate-200 px-2.5 py-1 rounded font-black w-full text-center">
+                            Slack Nudged! ✅
+                          </span>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              setNudgedAes((prev) => [...prev, "Heather Duncan"]);
+                              toast.success("Slack notification sent to Heather Duncan!");
+                            }}
+                            className="rounded bg-slate-900 hover:bg-slate-855 text-white font-bold text-[10px] px-3.5 py-1.5 shadow-sm transition cursor-pointer"
+                          >
+                            Nudge AE (Slack)
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* 4. Next Step Missing (Medium) */}
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/30 p-4 space-y-3 text-left">
+                      <div className="flex justify-between items-start">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={selectedNudgeIssues.includes("issue-4")}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedNudgeIssues((prev) => [...prev, "issue-4"]);
+                              } else {
+                                setSelectedNudgeIssues((prev) => prev.filter((i) => i !== "issue-4"));
+                              }
+                            }}
+                            className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 h-3.5 w-3.5 cursor-pointer"
+                          />
+                          <span className="text-[9px] bg-amber-100 text-amber-700 font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider border border-amber-200">
+                            🟠 Medium Priority
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-bold text-slate-400 font-black">
+                          AE: Jack Newman
+                        </span>
+                      </div>
+
+                      <div className="text-xs space-y-1">
+                        <span className="text-[9px] font-black text-slate-400 uppercase block">
+                          Deal Name
+                        </span>
+                        <span className="font-extrabold text-slate-800 block">
+                          Initech Opportunity Expansion
+                        </span>
+
+                        <div className="flex gap-2 pt-1">
+                          <span className="text-[9px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded">
+                            Next Step Field is Empty
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-slate-550 leading-relaxed font-semibold pt-1">
+                          Initech opportunity is stagnant in Negotiation without Next Step commitments.
+                        </p>
+                      </div>
+
+                      <div className="pt-1.5 flex justify-end">
+                        {nudgedAes.includes("Jack Newman") ? (
+                          <span className="text-[10px] bg-slate-100 text-slate-500 border border-slate-200 px-2.5 py-1 rounded font-black w-full text-center">
+                            Slack Nudged! ✅
+                          </span>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              setNudgedAes((prev) => [...prev, "Jack Newman"]);
+                              toast.success("Slack notification sent to Jack Newman!");
+                            }}
+                            className="rounded bg-slate-900 hover:bg-slate-855 text-white font-bold text-[10px] px-3.5 py-1.5 shadow-sm transition cursor-pointer"
+                          >
+                            Nudge AE (Slack)
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
 
               {/* Footer */}
               <div className="px-5 py-4 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between">
                 <button
-                  onClick={() => setIsFixNowSidebarOpen(false)}
-                  className="w-full rounded border border-slate-200 bg-white hover:bg-slate-50 font-bold text-xs py-2.5 text-slate-700 transition shadow-sm"
+                  onClick={() => {
+                    setIsFixNowSidebarOpen(false);
+                    setCopilotStep(1);
+                  }}
+                  className="w-full rounded border border-slate-200 bg-white hover:bg-slate-50 font-bold text-xs py-2.5 text-slate-700 transition shadow-sm cursor-pointer"
                 >
                   Done Reviewing
                 </button>
